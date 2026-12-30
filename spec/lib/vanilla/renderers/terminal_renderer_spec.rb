@@ -64,6 +64,15 @@ RSpec.describe Vanilla::Renderers::TerminalRenderer do
       expect(hud_lines[2]).to eq('HP: 80/100 (80%) | Level: 3')
     end
 
+    it 'shows experience level and XP toward the next level after HP (#185)' do
+      renderer.set_game_info(seed: 1, difficulty: 3)
+      renderer.set_player_health(current: 80, max: 100)
+      renderer.set_player_experience(level: 2, xp: 14)
+      renderer.set_player_hunger(status: :hungry)
+
+      expect(hud_lines[2]).to eq('HP: 80/100 (80%) | Lv 2  XP 14/20 | Level: 3 | Hungry')
+    end
+
     it 'omits the seed and player line before game info is set' do
       expect(hud_lines[0]).to eq('Vanilla Roguelike')
       expect(hud_lines[2]).to eq('')
