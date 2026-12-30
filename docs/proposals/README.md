@@ -14,6 +14,7 @@ Not implemented yet.
 | 006 | [Item usage and effects](006_item_usage_effects_system_proposal.md) | [Review](006_item_usage_effects_system_proposal_REVIEW.md): not ready, conflicts with the existing inventory and equipment code. Basic item use exists: `UseItemCommand` and `ItemUseSystem` handle `:heal` and `:nourish` (#166) |
 | 007 | [Ruby2D integration](007_ruby2d_integration_proposal.md) | Graphical renderer; nothing built |
 | 008 | [Game controller support](008_game_controller_support_proposal.md) | Nothing built |
+| 013 | [Rogue Essentials](013_rogue_essentials_proposal.md) | Equipment, character progression, monster variety. Epic #175 |
 
 ## Implemented
 
