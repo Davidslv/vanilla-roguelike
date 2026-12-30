@@ -77,6 +77,18 @@ RSpec.describe 'Stairs-seeking certifier', type: :integration do
     end
   end
 
+  # Issue #169. On seed 5 the move onto the level-2 stairs was processed
+  # after the level changed, against a monster spawned on that cell of
+  # level 3. The phantom combat menu could not be answered and the bot
+  # stopped with "menu offers no '1' option".
+  describe 'descending onto a freshly spawned monster' do
+    it 'raises no combat menu for a monster the player is not standing on' do
+      result = certify(5, target_depth: 4, turn_budget: turn_budget)
+
+      expect(result.depth).to eq(4)
+    end
+  end
+
   describe 'the corpus', :certifier do
     it 'certifies seeds 1 to 100 within the turn budget' do
       target_depth = Integer(ENV.fetch('CERTIFIER_DEPTH', 2))

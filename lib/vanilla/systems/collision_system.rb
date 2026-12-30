@@ -44,6 +44,7 @@ module Vanilla
           @logger.debug("[CollisionSystem] No position component found for entity #{entity_id}")
           return
         end
+        return if moved_away_since?(entity, row, column)
 
         # Find entities at the same position
         entities_at_position = find_entities_at_position(row, column)
@@ -62,6 +63,19 @@ module Vanilla
       end
 
       private
+
+      # Events are processed after the frame's commands. When a move onto the
+      # stairs changes the level, the player is already on the new level's
+      # start cell by the time its move event arrives. The event's cell then
+      # belongs to the old level, so it must not collide with the new one.
+      def moved_away_since?(entity, row, column)
+        position = entity.get_component(:position)
+        return false unless position
+        return false if position.row == row && position.column == column
+
+        @logger.debug("[CollisionSystem] Ignoring stale move for #{entity.id}: now at [#{position.row}, #{position.column}]")
+        true
+      end
 
       # Find all entities at a specific position
       # @param row [Integer] The row position
