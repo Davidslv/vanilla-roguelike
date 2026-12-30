@@ -61,6 +61,7 @@ RSpec.describe 'Game over', type: :integration do # rubocop:disable RSpec/Descri
   describe 'the real game loop after a death' do
     let(:keyboard) { HeadlessGame::ScriptedKeyboard.new }
     let(:morgue_dir) { Dir.mktmpdir }
+    let(:scores_path) { File.join(morgue_dir, 'scores.json') }
 
     # Construct the real Game the way game_lifecycle_spec does: no event
     # files, and the SIGINT handler Game#initialize installs is restored.
@@ -69,7 +70,7 @@ RSpec.describe 'Game over', type: :integration do # rubocop:disable RSpec/Descri
         original.call(store_config: { file: false })
       end
       previous_trap = Signal.trap('INT') {}
-      game = Vanilla::Game.new(seed: seed, morgue_dir: morgue_dir)
+      game = Vanilla::Game.new(seed: seed, morgue_dir: morgue_dir, scores_path: scores_path)
       game.world.display.instance_variable_set(:@keyboard_handler, keyboard)
       yield game
     ensure
@@ -114,6 +115,21 @@ RSpec.describe 'Game over', type: :integration do # rubocop:disable RSpec/Descri
         expect(files.size).to eq(1)
         expect(File.read(files.first)).to include('Cause of death: Starved')
         expect(output).to include("Morgue file: #{files.first}")
+      end
+    end
+
+    it 'records the score and shows the high-score table (#193)' do
+      with_real_game do |game|
+        game.world.systems.find { |s, _| s.is_a?(Vanilla::Systems::MazeSystem) }.first.update(nil)
+        game.world.find_entity_by_tag(:player).get_component(:currency).value = 12
+        game.world.player_died(cause: :starvation)
+        keyboard.push('x')
+
+        output = capture_stdout { game.send(:game_loop) }
+
+        expect(Vanilla::HighScores.new(path: scores_path).entries.first).to include(score: 62, seed: seed)
+        expect(output).to include('High scores')
+        expect(output).to match(/1\. +62 points.*floor 1.*12 gold.*seed #{seed}.*this run/)
       end
     end
   end

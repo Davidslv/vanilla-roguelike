@@ -109,6 +109,11 @@ en:
     press_any_key: "Press any key to exit."
     morgue_written: "Morgue file: %{path}"
 
+  high_scores:
+    title: "High scores"
+    row: "%{rank}. %{score} points  floor %{depth}  %{gold} gold  seed %{seed}"
+    this_run: "  <- this run"
+
   morgue:
     title: "Vanilla morgue file"
     seed: "Seed: %{seed}"

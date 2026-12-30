@@ -44,6 +44,7 @@ module Vanilla
   # faction hostility/ally queries (operate on FactionComponent data)
   require_relative 'vanilla/factions'
   require_relative 'vanilla/morgue'
+  require_relative 'vanilla/high_scores'
   require_relative 'vanilla/hunger'
   require_relative 'vanilla/equipment'
   require_relative 'vanilla/progression'

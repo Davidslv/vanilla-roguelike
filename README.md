@@ -70,6 +70,8 @@ Options:
 
 When you die, the game writes a morgue file to `morgue/<time>-seed<seed>.txt`: seed, depth, turns, gold, cause of death, inventory and the last 20 messages.
 
+The death screen also shows the high-score table. Score is gold plus 50 per floor reached. The top 10 are saved to `~/.vanilla/scores.json`.
+
 ## Development
 
 ```bash
