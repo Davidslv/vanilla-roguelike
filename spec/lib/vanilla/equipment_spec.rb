@@ -62,4 +62,67 @@ RSpec.describe Vanilla::Equipment do
       expect(described_class.effective_defense(player)).to eq(2)
     end
   end
+
+  describe 'EQUIPMENT' do
+    {
+      dagger: ['Dagger', :right_hand, { attack: 2 }, 1],
+      mace: ['Mace', :right_hand, { attack: 3 }, 1],
+      long_sword: ['Long Sword', :right_hand, { attack: 5 }, 3],
+      two_handed_sword: ['Two-Handed Sword', :both_hands, { attack: 7 }, 5],
+      leather_armor: ['Leather Armor', :body, { defense: 2 }, 1],
+      chain_mail: ['Chain Mail', :body, { defense: 4 }, 3]
+    }.each do |key, (name, slot, modifiers, from_level)|
+      describe ".build(:#{key})" do
+        let(:item) { described_class.build(key) }
+
+        it "is named #{name}" do
+          expect(item.get_component(:item).name).to eq(name)
+          expect(item.name).to eq(name)
+        end
+
+        it "fits the #{slot} slot with #{modifiers}" do
+          equippable = item.get_component(:equippable)
+          expect(equippable.slot).to eq(slot)
+          expect(equippable.stat_modifiers).to eq(modifiers)
+          expect(equippable.equipped).to be false
+        end
+
+        it 'has a render component the map can draw and walk over' do
+          render = item.get_component(:render)
+          expect(render).to be_a(Vanilla::Components::RenderComponent)
+          expect(Vanilla::Support::TileType.walkable?(render.character)).to be true
+        end
+
+        it "is found from level #{from_level}" do
+          expect(described_class::EQUIPMENT.fetch(key)[:from_level]).to eq(from_level)
+        end
+      end
+    end
+
+    it 'has exactly the six Phase 1 items' do
+      expect(described_class::EQUIPMENT.keys).to eq([:dagger, :mace, :long_sword, :two_handed_sword, :leather_armor, :chain_mail])
+    end
+
+    it 'builds a new entity each time' do
+      expect(described_class.build(:dagger).id).not_to eq(described_class.build(:dagger).id)
+    end
+
+    it 'raises on an unknown key' do
+      expect { described_class.build(:vorpal_blade) }.to raise_error(KeyError)
+    end
+
+    describe '.slots_freed_by' do
+      it 'frees both one-hand slots for a two-handed weapon' do
+        expect(described_class.slots_freed_by(:both_hands)).to contain_exactly(:both_hands, :right_hand, :left_hand)
+      end
+
+      it 'frees the two-handed slot for a one-handed weapon' do
+        expect(described_class.slots_freed_by(:right_hand)).to contain_exactly(:right_hand, :both_hands)
+      end
+
+      it 'frees only its own slot for body armor' do
+        expect(described_class.slots_freed_by(:body)).to eq([:body])
+      end
+    end
+  end
 end
