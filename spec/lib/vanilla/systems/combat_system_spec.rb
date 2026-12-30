@@ -21,31 +21,62 @@ RSpec.describe Vanilla::Systems::CombatSystem do
   end
 
   describe '#calculate_damage' do
-    let(:attacker_combat) { Vanilla::Components::CombatComponent.new(attack_power: 10, defense: 2) }
-    let(:defender_combat) { Vanilla::Components::CombatComponent.new(attack_power: 5, defense: 3) }
+    def fighter(attack:, defense:)
+      entity = Vanilla::Entities::Entity.new
+      entity.add_component(Vanilla::Components::CombatComponent.new(attack_power: attack, defense: defense))
+      entity.add_component(Vanilla::Components::InventoryComponent.new)
+      entity
+    end
+
+    def weapon(attack:, equipped:)
+      entity = Vanilla::Entities::Entity.new
+      entity.add_component(Vanilla::Components::ItemComponent.new(name: 'Dagger'))
+      entity.add_component(
+        Vanilla::Components::EquippableComponent.new(slot: :right_hand, stat_modifiers: { attack: attack },
+                                                     equipped: equipped)
+      )
+      entity
+    end
+
+    let(:attacker) { fighter(attack: 10, defense: 2) }
+    let(:defender) { fighter(attack: 5, defense: 3) }
 
     it 'calculates damage based on attack_power and defense' do
-      damage = system.calculate_damage(attacker_combat, defender_combat)
-      expect(damage).to eq(7) # 10 attack - 3 defense = 7
+      expect(system.calculate_damage(attacker, defender)).to eq(7) # 10 attack - 3 defense
     end
 
     it 'applies minimum damage of 1' do
-      weak_attacker = Vanilla::Components::CombatComponent.new(attack_power: 2, defense: 5)
-      strong_defender = Vanilla::Components::CombatComponent.new(attack_power: 10, defense: 10)
-      damage = system.calculate_damage(weak_attacker, strong_defender)
-      expect(damage).to eq(1) # Minimum damage
+      weak_attacker = fighter(attack: 2, defense: 5)
+      strong_defender = fighter(attack: 10, defense: 10)
+      expect(system.calculate_damage(weak_attacker, strong_defender)).to eq(1)
     end
 
     it 'handles zero defense' do
-      no_defense = Vanilla::Components::CombatComponent.new(attack_power: 5, defense: 0)
-      damage = system.calculate_damage(attacker_combat, no_defense)
-      expect(damage).to eq(10) # Full attack power
+      expect(system.calculate_damage(attacker, fighter(attack: 5, defense: 0))).to eq(10)
     end
 
     it 'handles defense greater than attack' do
-      strong_defense = Vanilla::Components::CombatComponent.new(attack_power: 5, defense: 15)
-      damage = system.calculate_damage(attacker_combat, strong_defense)
-      expect(damage).to eq(1) # Minimum damage
+      expect(system.calculate_damage(attacker, fighter(attack: 5, defense: 15))).to eq(1)
+    end
+
+    it 'adds 2 damage for an equipped +2 attack weapon' do
+      attacker.get_component(:inventory).add(weapon(attack: 2, equipped: true))
+      expect(system.calculate_damage(attacker, defender)).to eq(9)
+    end
+
+    it 'adds nothing for a weapon that is carried but not equipped' do
+      attacker.get_component(:inventory).add(weapon(attack: 2, equipped: false))
+      expect(system.calculate_damage(attacker, defender)).to eq(7)
+    end
+
+    it 'subtracts the defender equipped armor' do
+      armor = Vanilla::Entities::Entity.new
+      armor.add_component(Vanilla::Components::ItemComponent.new(name: 'Leather Armor'))
+      armor.add_component(
+        Vanilla::Components::EquippableComponent.new(slot: :body, stat_modifiers: { defense: 2 }, equipped: true)
+      )
+      defender.get_component(:inventory).add(armor)
+      expect(system.calculate_damage(attacker, defender)).to eq(5)
     end
   end
 
