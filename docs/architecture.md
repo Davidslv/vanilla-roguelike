@@ -725,7 +725,7 @@ Example: Adding a combat system
 These are known limits. Read them before a large change.
 
 - **Input blocks inside a system.** `InputSystem#update` waits on the keyboard, so the game is strictly turn-based. Animation or real-time play would need input moved out of the system loop. The headless harness works around it by not registering `InputSystem`.
-- **Two paths through a frame.** When a menu is open, `Game#game_loop` runs input, events, messages and render by hand, then calls `World#update`. Changes to frame order must be checked in both paths. One visible symptom: `World#update` runs `InputSystem` again, which blocks for a second key before the queued close-menu command is processed, so the first key after closing a menu is swallowed.
+- **Two paths through a frame.** When a menu is open, `Game#game_loop` runs input, events and messages by hand, then calls `World#update` with `skip: [input_system]` so it does not block for a second key. Changes to frame order must be checked in both paths.
 - **Undefined order at equal priority.** Combat, Collision and Loot all run at 3. `World#add_system` sorts with `sort_by!`, which is not stable, so their relative order is whatever the sort produces. If one must run before another, give it a distinct priority.
 - **Global services.** `ServiceRegistry` makes systems reachable from anywhere. `RunAwayCommand` reaches into `MessageSystem` state through it. This couples systems that the ECS split was meant to keep apart.
 - **MessageSystem is large.** It owns the message log, the combat menu, the inventory menu and their callbacks (about 800 lines). It is the most likely place for a change to have side effects.

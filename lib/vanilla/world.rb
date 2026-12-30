@@ -34,10 +34,13 @@ module Vanilla
     end
 
     # --- Core Lifecycle Methods ---
-    def update(_unused)
+    # @param skip [Array<System>] systems not to run this frame. The menu
+    #   path in Game#game_loop has already read its key, so it skips
+    #   InputSystem rather than block for a second one (#146).
+    def update(_unused, skip: [])
       # Update all systems in priority order
       @systems.each do |system, _| # rubocop:disable Style/HashEachMethods
-        system.update(nil)
+        system.update(nil) unless skip.include?(system)
       end
 
       # Process commands before events to ensure event triggers are handled in the same cycle

@@ -69,13 +69,11 @@ class HeadlessGame
   end
 
   # Feed one key press through the real input dispatch, then run one pass of
-  # the game loop. Mirrors both branches of Vanilla::Game#game_loop, with one
-  # deliberate simplification: one key per press. In the real game InputSystem
-  # sits inside world.update, so the menu branch's trailing world.update
-  # blocks for (and consumes) a SECOND key before commands drain, and the
-  # normal branch reads its key between MazeSystem and MovementSystem rather
-  # than before the frame. Neither difference reorders command or event
-  # processing within a frame; the smoke specs pin the observable behaviour.
+  # the game loop. Mirrors both branches of Vanilla::Game#game_loop. One
+  # difference: in the real game the normal branch reads its key inside
+  # world.update, between MazeSystem and MovementSystem, rather than before
+  # the frame. That does not reorder command or event processing within a
+  # frame; the smoke specs pin the observable behaviour.
   def press(key)
     @keyboard.push(key)
     # Branch as the real loop does: on selection mode BEFORE the key is
