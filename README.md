@@ -47,6 +47,7 @@ Find the stairs to go down a level. Each level is a new maze, with more monsters
 | Key | Action |
 |---|---|
 | `h` `j` `k` `l` or arrow keys | Move west, south, north, east |
+| `.` or `z` | Rest: pass one turn |
 | `m` | Open or close the message menu |
 | `1`, `2`, `i`, ... | Pick a menu option (the key is shown next to it) |
 | `f` | Toggle field of view |

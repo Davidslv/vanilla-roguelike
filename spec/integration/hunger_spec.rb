@@ -32,10 +32,18 @@ RSpec.describe 'Hunger', type: :integration do
   it 'costs one food per step and nothing for free keys' do
     start = nutrition.food_left
 
-    %w[f z m m].each { |key| game.press(key) }
+    %w[f x m m].each { |key| game.press(key) }
     expect(nutrition.food_left).to eq(start)
 
     game.press(step_key)
+    expect(nutrition.food_left).to eq(start - 1)
+  end
+
+  it 'costs one food to rest (#191)' do
+    start = nutrition.food_left
+
+    game.press('.')
+
     expect(nutrition.food_left).to eq(start - 1)
   end
 

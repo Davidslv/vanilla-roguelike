@@ -11,6 +11,7 @@ require_relative 'commands/run_away_command'
 require_relative 'commands/use_item_command'
 require_relative 'commands/drop_item_command'
 require_relative 'commands/toggle_fov_command'
+require_relative 'commands/rest_command'
 # Update Flow:
 # KeyboardHandler → InputHandler → Creates commands → InputSystem queues them in World.
 
@@ -92,6 +93,8 @@ module Vanilla
       when 'm'
         @logger.info("[InputHandler] User attempting to toggle message menu")
         Commands::ToggleMenuModeCommand.new
+      when '.', 'z'
+        Commands::RestCommand.new
       when 'f', 'F'
         @logger.info("[InputHandler] User toggling FOV")
         Commands::ToggleFOVCommand.new

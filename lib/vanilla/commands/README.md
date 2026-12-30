@@ -5,6 +5,7 @@ This directory contains command classes that implement the Command pattern. Thes
 ## Available Commands
 
 - `MoveCommand`: Handles entity movement in a specific direction
+- `RestCommand`: Passes one turn in place (`.` or `z`)
 - Other commands...
 
 ## Usage Notes
