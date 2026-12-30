@@ -49,6 +49,16 @@ RSpec.describe Vanilla::Systems::ItemDropSystem do
       expect(world).to have_received(:emit_event).with(:item_dropped, { entity_id: player.id, item_id: apple.id })
     end
 
+    it 'takes off an equipped item before it leaves the inventory' do
+      dagger = Vanilla::Equipment.build(:dagger)
+      dagger.get_component(:equippable).equipped = true
+      player.get_component(:inventory).add(dagger)
+
+      system.drop_item(player, dagger)
+
+      expect(dagger.get_component(:equippable).equipped).to be(false)
+    end
+
     it 'refuses an item that is not in the inventory' do
       player.get_component(:inventory).remove(apple)
 

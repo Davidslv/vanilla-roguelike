@@ -99,7 +99,7 @@ module Vanilla
             # Process message queue immediately so item actions appear right away
             process_message_queue
             # Don't exit selection mode - we'll show item actions
-          when :use_item, :drop_item
+          when :use_item, :drop_item, :toggle_equip
             handle_item_action_callback(option[:callback], option[:item_id])
             # Process message queue immediately so action result appears right away
             process_message_queue
@@ -355,6 +355,7 @@ module Vanilla
               item_name += " (x#{item_comp.stack_size})"
             end
           end
+          item_name += " #{I18n.t('inventory.equipped_suffix')}" if equipped?(item)
           option_key = (index + 1).to_s
           item_options << {
             key: option_key,
@@ -393,8 +394,16 @@ module Vanilla
         # Build action options
         action_options = []
         
-        # Use option (if consumable)
-        if item.has_component?(:consumable) || item.has_component?(:item)
+        # Equip option for equipment, Use option for everything else
+        if item.has_component?(:equippable)
+          verb = equipped?(item) ? "Unequip" : "Equip"
+          action_options << {
+            key: '1',
+            content: "1) #{verb} #{item_name}",
+            callback: :toggle_equip,
+            item_id: item.id
+          }
+        elsif item.has_component?(:consumable) || item.has_component?(:item)
           action_options << {
             key: '1',
             content: I18n.t("menu.option.use", item: item_name),
@@ -446,7 +455,18 @@ module Vanilla
           handle_use_item(player, item)
         when :drop_item
           handle_drop_item(player, item)
+        when :toggle_equip
+          handle_toggle_equip(player, item)
         end
+      end
+
+      # Equip or unequip an item (#180): EquipItemCommand does the work and ends the turn.
+      def handle_toggle_equip(player, item)
+        return unless Vanilla::Commands::EquipItemCommand.new(player, item).execute(@world)
+
+        key = equipped?(item) ? "inventory.item_equipped" : "inventory.item_unequipped"
+        add_message(key, metadata: { item: item_label(item) }, importance: :normal, category: :system)
+        close_item_menu
       end
       
       # Use an item (#164): UseItemCommand does the work and ends the turn.
@@ -472,6 +492,10 @@ module Vanilla
         process_message_queue
         clear_previous_combat_options
         @manager.toggle_selection_mode if @manager.selection_mode?
+      end
+
+      def equipped?(item)
+        item.get_component(:equippable)&.equipped || false
       end
 
       def item_label(item)

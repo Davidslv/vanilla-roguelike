@@ -32,6 +32,8 @@ module Vanilla
       private
 
       def place(item, position)
+        equippable = item.get_component(:equippable)
+        equippable.equipped = false if equippable
         if item.has_component?(:position)
           item.get_component(:position).set_position(position.row, position.column)
         else

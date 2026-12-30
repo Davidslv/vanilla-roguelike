@@ -82,6 +82,9 @@ en:
     item_used: "You used the %{item}."
     cannot_use: "You cannot use the %{item}."
     item_dropped: "You dropped the %{item}."
+    item_equipped: "You equip the %{item}."
+    item_unequipped: "You take off the %{item}."
+    equipped_suffix: "(equipped)"
 
   status:
     poisoned: "You feel poison coursing through your veins!"
