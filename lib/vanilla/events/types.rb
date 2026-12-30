@@ -143,6 +143,11 @@ module Vanilla
           "An entity reached a new experience level",
           "{ entity_id: String, level: Integer }"
         ),
+        health_regenerated: Event.new(
+          "health_regenerated",
+          "An entity healed naturally after turns without damage",
+          "{ entity_id: String, amount: Integer, current_health: Integer }"
+        ),
         player_died: Event.new(
           "player_died",
           "The player died and the game is over",
