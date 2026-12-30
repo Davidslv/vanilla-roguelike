@@ -27,3 +27,7 @@ Metrics/ModuleLength:
   Exclude:
     # A registry of event definitions: one entry per event, grows by design.
     - 'lib/vanilla/events/types.rb'
+
+# xp is the game's own word for experience points (#181).
+Naming/MethodParameterName:
+  AllowedNames: [at, by, db, id, in, io, ip, of, on, os, pp, to, xp]

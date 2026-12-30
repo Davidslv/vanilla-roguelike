@@ -30,5 +30,6 @@ module Vanilla
     require_relative 'components/dev_mode_component'
     require_relative 'components/faction_component'
     require_relative 'components/nutrition_component'
+    require_relative 'components/experience_component'
   end
 end
