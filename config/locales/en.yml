@@ -70,6 +70,8 @@ en:
       run_away: "Run Away"
       inventory: "Inventory (%{count} items)"
       use: "Use %{item}"
+      equip: "Equip %{item}"
+      unequip: "Unequip %{item}"
       drop: "Drop %{item}"
       back: "Back to inventory"
       pickup_loot: "Pick up loot"

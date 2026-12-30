@@ -5,6 +5,7 @@ require_relative '../messages/message'
 require_relative '../messages/death_message'
 require_relative '../messages/message_log'
 require_relative '../messages/message_manager'
+require_relative '../messages/inventory_menu'
 
 module Vanilla
   module Systems
@@ -344,27 +345,8 @@ module Vanilla
         # Clear previous options
         clear_previous_combat_options
         
-        # Build item options
-        item_options = []
-        inventory.items.each_with_index do |item, index|
-          item_name = item.name || "Item"
-          if item.has_component?(:item)
-            item_comp = item.get_component(:item)
-            item_name = item_comp.name || item_name
-            if item_comp.stackable? && item_comp.stack_size > 1
-              item_name += " (x#{item_comp.stack_size})"
-            end
-          end
-          item_name += " #{I18n.t('inventory.equipped_suffix')}" if equipped?(item)
-          option_key = (index + 1).to_s
-          item_options << {
-            key: option_key,
-            content: item_name,
-            callback: :select_item,
-            item_id: item.id
-          }
-        end
-        
+        item_options = Vanilla::Messages::InventoryMenu.item_options(inventory.items)
+
         # Add message with item options
         add_message("inventory.items",
           options: item_options,
@@ -385,48 +367,9 @@ module Vanilla
         item = inventory.items.find { |i| i.id == item_id }
         return unless item
         
-        item_name = item.name || "Item"
-        if item.has_component?(:item)
-          item_comp = item.get_component(:item)
-          item_name = item_comp.name || item_name
-        end
-        
-        # Build action options
-        action_options = []
-        
-        # Equip option for equipment, Use option for everything else
-        if item.has_component?(:equippable)
-          verb = equipped?(item) ? "Unequip" : "Equip"
-          action_options << {
-            key: '1',
-            content: "1) #{verb} #{item_name}",
-            callback: :toggle_equip,
-            item_id: item.id
-          }
-        elsif item.has_component?(:consumable) || item.has_component?(:item)
-          action_options << {
-            key: '1',
-            content: I18n.t("menu.option.use", item: item_name),
-            callback: :use_item,
-            item_id: item.id
-          }
-        end
-        
-        # Drop option
-        action_options << {
-          key: '2',
-          content: I18n.t("menu.option.drop", item: item_name),
-          callback: :drop_item,
-          item_id: item.id
-        }
-        
-        # Back option
-        action_options << {
-          key: 'b',
-          content: I18n.t("menu.option.back"),
-          callback: :show_inventory
-        }
-        
+        item_name = Vanilla::Messages::InventoryMenu.name(item)
+        action_options = Vanilla::Messages::InventoryMenu.action_options(item)
+
         # Clear previous options and add item actions
         clear_previous_combat_options
         clear_inventory_options
@@ -464,7 +407,7 @@ module Vanilla
       def handle_toggle_equip(player, item)
         return unless Vanilla::Commands::EquipItemCommand.new(player, item).execute(@world)
 
-        key = equipped?(item) ? "inventory.item_equipped" : "inventory.item_unequipped"
+        key = Vanilla::Messages::InventoryMenu.equipped?(item) ? "inventory.item_equipped" : "inventory.item_unequipped"
         add_message(key, metadata: { item: item_label(item) }, importance: :normal, category: :system)
         close_item_menu
       end
@@ -492,10 +435,6 @@ module Vanilla
         process_message_queue
         clear_previous_combat_options
         @manager.toggle_selection_mode if @manager.selection_mode?
-      end
-
-      def equipped?(item)
-        item.get_component(:equippable)&.equipped || false
       end
 
       def item_label(item)

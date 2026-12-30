@@ -73,7 +73,7 @@ RSpec.describe 'Equipment', type: :integration do
 
     %w[m i].each { |key| game.press(key) }
     labels = game.recent_messages.flat_map { |m| Array(m.options).map { |o| o[:content] } }
-    expect(labels).to include('1) Dagger (equipped)')
+    expect(labels).to include('Dagger (equipped)')
   end
 
   it 'offers Unequip for an equipped item and takes it off' do
@@ -82,7 +82,7 @@ RSpec.describe 'Equipment', type: :integration do
 
     %w[m i 1].each { |key| game.press(key) }
     labels = game.recent_messages.flat_map { |m| Array(m.options).map { |o| o[:content] } }
-    expect(labels).to include('1) Unequip Dagger')
+    expect(labels).to include('Unequip Dagger')
 
     game.press('1')
     expect(dagger.get_component(:equippable).equipped).to be(false)
