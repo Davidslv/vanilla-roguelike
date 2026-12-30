@@ -732,6 +732,5 @@ These are known limits. Read them before a large change.
 - **One shared random stream.** Every `rand` call draws from the global seed. Adding or reordering a `rand` call shifts every later roll and will change the replay tapes. That is expected; re-record them in the same PR.
 - **Linear entity queries.** `World#query_entities` scans every entity. Fine at current map sizes; large maps or many entities would need an index.
 - **Full redraw.** `TerminalRenderer` prints the whole frame every turn. `#present` is still a stub.
-- **Single-character input.** `KeyboardHandler` reads one character with `getc`, so arrow keys (multi-byte escape sequences) are not supported.
 - **Run away does not move.** `RunAwayCommand` computes a flee direction but only clears the collision; the player stays put.
 

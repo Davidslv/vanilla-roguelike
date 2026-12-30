@@ -99,6 +99,16 @@ RSpec.describe Vanilla::InputHandler do
         end
       end
 
+      context 'with arrow keys (#195)' do
+        { "\e[A" => :north, "\e[B" => :south, "\e[C" => :east, "\e[D" => :west }.each do |key, direction|
+          it "creates a MoveCommand with :#{direction} direction for #{key.inspect}" do
+            expect(Vanilla::Commands::MoveCommand).to receive(:new).with(player, direction).and_return(move_command)
+            expect(world).to receive(:queue_command).with(move_command)
+            input_handler.handle_input(key)
+          end
+        end
+      end
+
       context 'with menu toggle key' do
         it 'creates a ToggleMenuModeCommand for "m" key' do
           expect(Vanilla::Commands::ToggleMenuModeCommand).to receive(:new).and_return(toggle_menu_command)
