@@ -204,8 +204,8 @@ module Vanilla
             add_message("combat.collision",
               metadata: { enemy: enemy_name, x: data[:position][:row], y: data[:position][:column] },
               options: [
-                { key: '1', content: "Attack #{enemy_name} [1]", callback: :attack_monster },
-                { key: '2', content: "Run Away [2]", callback: :run_away_from_monster }
+                { key: '1', content: I18n.t("menu.option.attack", enemy: enemy_name), callback: :attack_monster },
+                { key: '2', content: I18n.t("menu.option.run_away"), callback: :run_away_from_monster }
               ],
               importance: :high,
               category: :combat)
@@ -294,14 +294,14 @@ module Vanilla
         if existing_inventory_msg
           # Update existing message with current item count
           existing_inventory_msg.options = [
-            { key: 'i', content: "Inventory (#{item_count} items) [i]", callback: :show_inventory }
+            { key: 'i', content: I18n.t("menu.option.inventory", count: item_count), callback: :show_inventory }
           ]
           @logger.debug("[MessageSystem] Updated existing inventory option with item count: #{item_count}")
         else
           # Add new inventory option
           add_message("menu.inventory",
             options: [
-              { key: 'i', content: "Inventory (#{item_count} items) [i]", callback: :show_inventory }
+              { key: 'i', content: I18n.t("menu.option.inventory", count: item_count), callback: :show_inventory }
             ],
             importance: :normal,
             category: :system)
@@ -358,7 +358,7 @@ module Vanilla
           option_key = (index + 1).to_s
           item_options << {
             key: option_key,
-            content: "#{option_key}) #{item_name}",
+            content: item_name,
             callback: :select_item,
             item_id: item.id
           }
@@ -397,7 +397,7 @@ module Vanilla
         if item.has_component?(:consumable) || item.has_component?(:item)
           action_options << {
             key: '1',
-            content: "1) Use #{item_name}",
+            content: I18n.t("menu.option.use", item: item_name),
             callback: :use_item,
             item_id: item.id
           }
@@ -406,7 +406,7 @@ module Vanilla
         # Drop option
         action_options << {
           key: '2',
-          content: "2) Drop #{item_name}",
+          content: I18n.t("menu.option.drop", item: item_name),
           callback: :drop_item,
           item_id: item.id
         }
@@ -414,7 +414,7 @@ module Vanilla
         # Back option
         action_options << {
           key: 'b',
-          content: "b) Back to inventory",
+          content: I18n.t("menu.option.back"),
           callback: :show_inventory
         }
         
@@ -607,8 +607,8 @@ module Vanilla
         # Show loot drop message with options
         add_message("loot.dropped",
           options: [
-            { key: '1', content: "Pick up loot [1]", callback: :pickup_loot },
-            { key: '2', content: "Leave loot [2]", callback: :ignore_loot }
+            { key: '1', content: I18n.t("menu.option.pickup_loot"), callback: :pickup_loot },
+            { key: '2', content: I18n.t("menu.option.leave_loot"), callback: :ignore_loot }
           ],
           importance: :normal,
           category: :system)
@@ -690,7 +690,7 @@ module Vanilla
           if existing_inventory_msg
             new_count = inventory.items.size
             existing_inventory_msg.options = [
-              { key: 'i', content: "Inventory (#{new_count} items) [i]", callback: :show_inventory }
+              { key: 'i', content: I18n.t("menu.option.inventory", count: new_count), callback: :show_inventory }
             ]
             @logger.info("[MessageSystem] Updated inventory option count to #{new_count} after loot pickup")
           else
