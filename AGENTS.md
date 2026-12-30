@@ -64,6 +64,7 @@ Systems run each turn in priority order (order between equal priorities is not g
 | 3.6 | ItemDropSystem |
 | 4 | MonsterSystem |
 | 4.5 | HungerSystem |
+| 4.6 | ProgressionSystem |
 | 5 | MessageSystem |
 | 10 | RenderSystem |
 

@@ -133,6 +133,16 @@ module Vanilla
           "A starving entity lost health",
           "{ entity_id: String, damage: Integer, current_health: Integer }"
         ),
+        experience_gained: Event.new(
+          "experience_gained",
+          "A kill earned the killer experience points",
+          "{ killer_id: String, victim_id: String, xp: Integer }"
+        ),
+        level_up: Event.new(
+          "level_up",
+          "An entity reached a new experience level",
+          "{ entity_id: String, level: Integer }"
+        ),
         player_died: Event.new(
           "player_died",
           "The player died and the game is over",

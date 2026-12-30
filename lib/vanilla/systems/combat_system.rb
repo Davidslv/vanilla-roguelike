@@ -85,6 +85,7 @@ module Vanilla
           end
         end
 
+        emit_xp_for_kill(entity, killer)
         emit_event(:combat_death, event_data)
         if was_player
           # The player stays in the world; the game ends instead (#159).
@@ -95,6 +96,18 @@ module Vanilla
         @logger.info("[CombatSystem] Entity #{entity.id} has died")
 
         true
+      end
+
+      # A kill worth XP tells ProgressionSystem who earned it (#182). The
+      # victim is removed from the world straight after, so the value travels
+      # in the event.
+      # @param victim [Entity] the entity that died
+      # @param killer [Entity, nil] the entity that killed it
+      def emit_xp_for_kill(victim, killer)
+        xp = victim.get_component(:experience)&.xp_value.to_i
+        return unless killer && xp.positive?
+
+        emit_event(:experience_gained, { killer_id: killer.id, victim_id: victim.id, xp: xp })
       end
 
       # Process a full attack from attacker to target
