@@ -9,6 +9,7 @@ module Vanilla
       @difficulty = options[:difficulty] || 1
       @seed = options[:seed] || Random.new_seed
       @dev_mode = options[:dev_mode] || options[:fov_disabled] || false
+      @morgue = Vanilla::Morgue.new(dir: options[:morgue_dir] || Vanilla::Morgue::DEFAULT_DIR)
       @logger = Vanilla::Logger.instance
       setup_world
       Vanilla::ServiceRegistry.register(:game, self)
@@ -120,9 +121,19 @@ module Vanilla
     def show_game_over
       render
       puts I18n.t('death.summary', floor: @world.game_over[:floor], seed: @seed)
+      write_morgue
       puts I18n.t('death.press_any_key')
       @display.keyboard_handler.wait_for_input
       @world.quit = true
+    end
+
+    # A failed write must not stop the death screen (#192).
+    def write_morgue
+      messages = Vanilla::ServiceRegistry.get(:message_system)&.get_recent_messages(Vanilla::Morgue::MESSAGE_COUNT) || []
+      path = @morgue.write(world: @world, seed: @seed, messages: messages)
+      puts I18n.t('death.morgue_written', path: path)
+    rescue SystemCallError => e
+      @logger.error("[Game] Could not write morgue file: #{e.message}")
     end
 
     def render

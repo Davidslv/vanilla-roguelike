@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require 'spec_helper'
+require 'tmpdir'
 require_relative '../support/headless_game'
 
 # Issue #159: the player's death ends the game and says why. Before this,
@@ -59,6 +60,7 @@ RSpec.describe 'Game over', type: :integration do # rubocop:disable RSpec/Descri
 
   describe 'the real game loop after a death' do
     let(:keyboard) { HeadlessGame::ScriptedKeyboard.new }
+    let(:morgue_dir) { Dir.mktmpdir }
 
     # Construct the real Game the way game_lifecycle_spec does: no event
     # files, and the SIGINT handler Game#initialize installs is restored.
@@ -67,10 +69,11 @@ RSpec.describe 'Game over', type: :integration do # rubocop:disable RSpec/Descri
         original.call(store_config: { file: false })
       end
       previous_trap = Signal.trap('INT') {}
-      game = Vanilla::Game.new(seed: seed)
+      game = Vanilla::Game.new(seed: seed, morgue_dir: morgue_dir)
       game.world.display.instance_variable_set(:@keyboard_handler, keyboard)
       yield game
     ensure
+      FileUtils.remove_entry(morgue_dir)
       Signal.trap('INT', previous_trap) if previous_trap
       Vanilla::ServiceRegistry.clear
     end
@@ -96,6 +99,21 @@ RSpec.describe 'Game over', type: :integration do # rubocop:disable RSpec/Descri
         expect(output).to include("You reached floor 1. Seed: #{seed}.")
         expect(output).to include('Press any key to exit.')
         expect { keyboard.wait_for_input }.to raise_error(/no key queued/)
+      end
+    end
+
+    it 'writes a morgue file and says where (#192)' do
+      with_real_game do |game|
+        game.world.systems.find { |s, _| s.is_a?(Vanilla::Systems::MazeSystem) }.first.update(nil)
+        game.world.player_died(cause: :starvation)
+        keyboard.push('x')
+
+        output = capture_stdout { game.send(:game_loop) }
+
+        files = Dir.glob(File.join(morgue_dir, "*-seed#{seed}.txt"))
+        expect(files.size).to eq(1)
+        expect(File.read(files.first)).to include('Cause of death: Starved')
+        expect(output).to include("Morgue file: #{files.first}")
       end
     end
   end
