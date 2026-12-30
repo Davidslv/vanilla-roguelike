@@ -23,7 +23,7 @@ Components are data. Logic goes in systems. The custom cop `ECS/ComponentBehavio
 2. Implement `update(_delta_time)`. Find entities with `entities_with(:component_a, :component_b)`.
 3. Publish state changes with `emit_event(:event_name, { ... })`. Keep the system stateless: read and write components, not instance variables.
 4. Add a `require_relative` line in [`lib/vanilla/systems.rb`](../lib/vanilla/systems.rb).
-5. Register it in `Game#setup_world` in [`lib/vanilla/game.rb`](../lib/vanilla/game.rb) with a priority. The current order is in [architecture.md](architecture.md#systems). Give it a priority no other system uses if order matters: the order between equal priorities is not guaranteed.
+5. Register it in `Game#setup_world` in [`lib/vanilla/game.rb`](../lib/vanilla/game.rb) with a priority. The current order is in [architecture.md](architecture.md#systems). Systems with equal priority run in the order they are added.
 6. Also register it in [`spec/support/headless_game.rb`](../spec/support/headless_game.rb), which mirrors `setup_world` for integration specs.
 7. Add the system to the priority table in [AGENTS.md](../AGENTS.md#system-order). A spec checks that table against `game.rb`.
 
