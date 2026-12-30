@@ -733,6 +733,5 @@ These are known limits. Read them before a large change.
 - **Linear entity queries.** `World#query_entities` scans every entity. Fine at current map sizes; large maps or many entities would need an index.
 - **Full redraw.** `TerminalRenderer` prints the whole frame every turn. `#present` is still a stub.
 - **Single-character input.** `KeyboardHandler` reads one character with `getc`, so arrow keys (multi-byte escape sequences) are not supported.
-- **Component registry skips some components.** `Component.register` builds an instance with no arguments to read its `type`, and silently gives up if `new` needs arguments. Components with required arguments (such as `PositionComponent`) are never registered, so `Component.get_class` and `from_hash` lookup return nil for them.
 - **Run away does not move.** `RunAwayCommand` computes a flee direction but only clears the collision; the player stays put.
 

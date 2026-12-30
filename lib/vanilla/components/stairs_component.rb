@@ -13,18 +13,17 @@ module Vanilla
       # @param found_stairs [Boolean] whether stairs have been found
       def initialize(found_stairs: false)
         super()
-        @type = :stairs
       end
 
       # @return [Symbol] the component type
       def type
-        @type
+        :stairs
       end
 
       # @return [Hash] serialized component data
       def to_hash
         {
-          type: @type,
+          type: type,
         }
       end
 
