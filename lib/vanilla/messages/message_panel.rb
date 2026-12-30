@@ -29,6 +29,9 @@ module Vanilla
       # "Inventory Items:") repeats the options, so the panel hides it (#157).
       OPTION_ONLY_MESSAGES = %w[menu.inventory inventory.items].freeze
 
+      MESSAGE_PREFIX = '- '
+      CONTINUATION_PREFIX = '  '
+
       # Option callbacks that mean the inventory menu is open (#157).
       INVENTORY_CALLBACKS = [:select_item, :use_item, :drop_item].freeze
 
@@ -80,40 +83,24 @@ module Vanilla
         # or by 3 if in selection mode (to make room for options)
         visible_message_count = @height - (selection_mode ? 3 : 2)
 
-        # Get the most recent messages from the log, limited to the visible count
-        messages = @message_log.messages
-                               .reject { |msg| OPTION_ONLY_MESSAGES.include?(msg.content.to_s) }
-                               .take(visible_message_count)
-
-        # For each message, draw a line with the message text
-        messages.each do |msg|
-          # Format the message: prefix with "- " and truncate to fit within the width
-          # (subtract 3 to account for "- " and potential "...")
-          text = "- #{msg.translated_text[0..width_adjusted - 3]}"
-
-          # Pad the text to the adjusted width with spaces for consistent alignment
-          text = text.ljust(width_adjusted)
-
-          # Draw the message line, e.g., "| - You moved to (3, 5)  |"
-          puts "| #{text}|"
-        end
+        # The most recent messages, newest first, wrapped at word boundaries
+        # (#171) and limited to the visible line count
+        message_lines(visible_message_count, width_adjusted - 1).each { |text| puts panel_line(text, width_adjusted) }
 
         # If in selection mode, show a menu of options for the player to choose from
         if selection_mode
           # Draw a separator line for the options section, e.g., "| Options:    |"
-          puts "| Options:#{' ' * (width_adjusted - 8)}|"
+          puts panel_line('Options:', width_adjusted)
 
           # Check if there are any options to display
           if @message_log.options.empty?
             # If no options, show a message indicating how to close the menu
-            text = "No options available, press 'm' to close".ljust(width_adjusted)
-            puts "| #{text}|"
+            puts panel_line("No options available, press 'm' to close", width_adjusted)
           else
             # For each option, draw a line with the option key and content
             @message_log.options.each do |opt|
               # Format the option, e.g., "[1] Attack Monster", truncated to fit
-              text = "[#{opt[:key]}] #{opt[:content][0..width_adjusted - 5]}".ljust(width_adjusted)
-              puts "| #{text}|"
+              puts panel_line("[#{opt[:key]}] #{opt[:content]}", width_adjusted)
             end
 
             # Check if this is a combat collision or loot drop (player must make a decision)
@@ -127,8 +114,7 @@ module Vanilla
 
             # Only show "Close Menu" option if NOT a combat collision or loot drop
             unless is_combat_collision || is_loot_drop
-              text = "[m] #{I18n.t('menu.close')}".ljust(width_adjusted)
-              puts "| #{text}|"
+              puts panel_line("[m] #{I18n.t('menu.close')}", width_adjusted)
             end
           end
         end
@@ -159,6 +145,42 @@ module Vanilla
 
       # --- Private Implementation Details ---
       private
+
+      # One row inside the border, e.g. "| - You moved |", as wide as the
+      # top border. Text that does not fit is cut.
+      def panel_line(text, width_adjusted)
+        inner = width_adjusted - 1
+        "| #{text[0, inner].ljust(inner)}|"
+      end
+
+      # @return [Array<String>] up to `count` rows of message text
+      def message_lines(count, width)
+        @message_log.messages
+                    .reject { |msg| OPTION_ONLY_MESSAGES.include?(msg.content.to_s) }
+                    .lazy
+                    .flat_map { |msg| message_rows(msg, width) }
+                    .first(count)
+      end
+
+      # "- first row", then "  continued" for each wrapped row
+      def message_rows(msg, width)
+        rows = wrap(msg.translated_text.to_s, width - MESSAGE_PREFIX.length)
+        rows.each_with_index.map { |row, index| (index.zero? ? MESSAGE_PREFIX : CONTINUATION_PREFIX) + row }
+      end
+
+      # Splits text into rows of at most `width` characters, breaking between
+      # words. A word longer than a row is split.
+      def wrap(text, width)
+        text.split.each_with_object([]) do |word, rows|
+          word.scan(/.{1,#{width}}/).each do |piece|
+            if rows.empty? || rows.last.length + 1 + piece.length > width
+              rows << piece.dup
+            else
+              rows.last << " #{piece}"
+            end
+          end
+        end
+      end
 
       def inventory_menu?
         @message_log.options.any? { |opt| INVENTORY_CALLBACKS.include?(opt[:callback]) }
