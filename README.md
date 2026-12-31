@@ -68,6 +68,8 @@ Options:
 > [!TIP]
 > The seed is shown at the top of the screen. Put it in bug reports: it lets anyone replay your exact game.
 
+When you die, the game writes a morgue file to `morgue/<time>-seed<seed>.txt`: seed, depth, turns, gold, cause of death, inventory and the last 20 messages.
+
 ## Development
 
 ```bash

@@ -107,6 +107,22 @@ en:
     stats_summary: "You reached floor %{floor}, slew %{kills} foes, and collected %{items} items."
     summary: "You reached floor %{floor}. Seed: %{seed}."
     press_any_key: "Press any key to exit."
+    morgue_written: "Morgue file: %{path}"
+
+  morgue:
+    title: "Vanilla morgue file"
+    seed: "Seed: %{seed}"
+    depth: "Depth: %{depth}"
+    turns: "Turns: %{turns}"
+    gold: "Gold: %{gold}"
+    cause: "Cause of death: %{cause}"
+    cause_combat: "Killed by a %{killer}"
+    cause_starvation: "Starved"
+    cause_unknown: "Unknown"
+    unknown_killer: "monster"
+    inventory: "Inventory:"
+    no_items: "- (empty)"
+    messages: "Last messages:"
 
   environment:
     door_locked: "The door is locked. You need a key."
