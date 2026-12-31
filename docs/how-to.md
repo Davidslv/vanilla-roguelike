@@ -67,6 +67,17 @@ Every run prints its seed. Rerun with it:
 
 `--dev-mode` disables field of view so you can see the whole map.
 
+## Record a session for a pull request
+
+Plays the real game in a pseudo-terminal with scripted keys, and writes a GIF, the asciicast and the game's log to `tmp/evidence/`. Use the same seed and keys for both runs:
+
+```bash
+bundle exec ruby scripts/record_session.rb --seed=12345 --keys='jjll1' --label=before --ref=origin/main
+bundle exec ruby scripts/record_session.rb --seed=12345 --keys='jjll1' --label=after
+```
+
+Keys are one character per press, plus `\e` (Esc), `\r` (Enter) and `<up>` `<down>` `<left>` `<right>`. `--ref` runs the game from a temporary git worktree of that ref. Other options: `--delay`, `--size=COLSxROWS`, `--out`, `--no-gif`. GIFs need [agg](https://github.com/asciinema/agg). What to put in the PR: CONTRIBUTING.md, [Show the change](../CONTRIBUTING.md#show-the-change).
+
 ## Read the logs
 
 Each run writes a log to `logs/development/` under the directory you started the game from (normally the repo root). Set the level with `VANILLA_LOG_LEVEL` (`debug`, `info`, `warn`, `error`, `fatal`; default `info`):

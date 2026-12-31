@@ -32,6 +32,33 @@ Both commands must pass on `main` before you start. If they don't, open an issue
 - If you changed game behaviour on purpose, re-record the replay tapes in the same PR and check the diff ([how-to](docs/how-to.md#re-record-replay-tapes)).
 - Update the docs your change makes wrong: README key table, `docs/`, `AGENTS.md`.
 
+## Show the change
+
+The maintainer reviews in spare time. A PR that shows its change, and lets anyone replay it, gets reviewed faster. Every PR description has:
+
+| What | Why |
+|---|---|
+| **Expected behaviour** | What should happen now. For a bug: what happened before, and what happens now. |
+| **Seed and keys** | Every run is seeded, so the seed plus the keys you pressed replay your game exactly. |
+| **Before and after** | A GIF, screenshot or video of each, played with the same seed and keys. |
+| **Logs** | The lines from each run's log that show the change, trimmed to what matters. |
+| **Tests** | The specs you added or changed, and what each one checks. For a bug fix, which spec fails without the fix. |
+
+`scripts/record_session.rb` records all of it in one command per run. It plays the real game in a pseudo-terminal with your keys, then writes a GIF, the asciicast and the game's log to `tmp/evidence/`:
+
+```bash
+# before: the game as it is on main, from a temporary git worktree
+bundle exec ruby scripts/record_session.rb --seed=12345 --keys='jjll1' --label=before --ref=origin/main
+
+# after: the game on your branch
+bundle exec ruby scripts/record_session.rb --seed=12345 --keys='jjll1' --label=after
+```
+
+- **Keys:** one character per key press. `\e` is Esc, `\r` is Enter, and `<up>` `<down>` `<left>` `<right>` are the arrow keys.
+- **GIFs:** these need [agg](https://github.com/asciinema/agg) (`brew install agg`, or `cargo install --git https://github.com/asciinema/agg`). Without it you still get the cast and the log.
+- **Output:** the script prints markdown with the command, seed and keys to paste into the description. Drag the GIFs into the before/after table. Put the log lines in the `<details>` blocks.
+- **No visible change** (docs, refactors, CI): write "No visible change" in the table and say why.
+
 ## The gates
 
 CI runs on every push and pull request. Both must be green:
@@ -47,7 +74,7 @@ Don't add entries to `.rubocop_todo.yml` to get past the lint gate. Fix the offe
 
 - Branch from `main`. Name the branch after the work, e.g. `fix/141-keyboard-handler-cleanup`.
 - Commit subjects are short imperative sentences: `Fix NoMethodError on quit`, `Add replay regression tapes`.
-- The PR description says what changed and why, how you tested it, and `Closes #N` if it fixes an issue. The template prompts for this.
+- The PR description follows the template. See [Show the change](#show-the-change).
 - PRs are squash-merged, so the PR title becomes the commit on `main`.
 
 ## Review

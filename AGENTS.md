@@ -90,7 +90,7 @@ Systems run each turn in priority order (equal priorities run in the order they 
 ## Commits and PRs
 
 - Branch from `main`. Short imperative commit subjects: `Fix NoMethodError on quit`.
-- PR description: what changed, why, how it was tested, `Closes #N`. PRs are squash-merged.
+- PR description follows `.github/PULL_REQUEST_TEMPLATE.md`: what and why, expected behaviour, seed and keys, before and after GIFs, log lines from both runs, tests, `Closes #N`. Record both runs with `scripts/record_session.rb` (`--ref=origin/main --label=before`, then `--label=after`); details in CONTRIBUTING.md "Show the change". PRs are squash-merged.
 - Larger features need a proposal in `docs/proposals/` first.
 
 ## Where to read more
