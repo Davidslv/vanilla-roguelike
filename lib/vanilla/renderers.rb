@@ -17,5 +17,6 @@ module Vanilla
     # Load rendering-related code
     autoload :Renderer, File.expand_path('renderers/renderer', __dir__)
     autoload :TerminalRenderer, File.expand_path('renderers/terminal_renderer', __dir__)
+    autoload :Screen, File.expand_path('renderers/screen', __dir__)
   end
 end

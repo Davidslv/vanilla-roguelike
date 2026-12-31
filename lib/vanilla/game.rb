@@ -2,7 +2,7 @@
 
 module Vanilla
   class Game
-    attr_reader :world, :level
+    attr_reader :world, :level, :screen
 
     # --- Initialization ---
     def initialize(options = {})
@@ -12,6 +12,10 @@ module Vanilla
       @morgue = Vanilla::Morgue.new(dir: options[:morgue_dir] || Vanilla::Morgue::DEFAULT_DIR)
       @high_scores = Vanilla::HighScores.new(path: options[:scores_path] || Vanilla::HighScores::DEFAULT_PATH)
       @logger = Vanilla::Logger.instance
+      @screen = Vanilla::Renderers::Screen.new
+      # Lines printed again on the main screen once the game leaves the
+      # alternate screen (#237): the death summary, then how to replay.
+      @farewell = []
       setup_world
       Vanilla::ServiceRegistry.register(:game, self)
 
@@ -32,9 +36,12 @@ module Vanilla
       # Run FOV system once before first render to ensure player is visible
       @fov_system&.update(nil)
       @logger.debug("[Game] Game#start - Rendering")
+      @screen.enter
       render
       @logger.debug("[Game] Game#start - Starting game loop")
       game_loop
+    ensure
+      leave_screen
     end
 
     def cleanup
@@ -88,7 +95,7 @@ module Vanilla
       message_system = Vanilla::Systems::MessageSystem.new(@world)
       @world.add_system(message_system, 5) # Add MessageSystem to world systems so update() is called
       Vanilla::ServiceRegistry.register(:message_system, message_system)
-      @world.add_system(Vanilla::Systems::RenderSystem.new(@world, @difficulty, @seed), 10) # Render last
+      @world.add_system(Vanilla::Systems::RenderSystem.new(@world, @difficulty, @seed, screen: @screen), 10) # Render last
     end
 
     def game_loop
@@ -124,7 +131,7 @@ module Vanilla
     # and seed, then one key to leave.
     def show_game_over
       render
-      puts I18n.t('death.summary', floor: @world.game_over[:floor], seed: @seed)
+      say I18n.t('death.summary', floor: @world.game_over[:floor], seed: @seed)
       write_morgue
       show_high_scores(record_score)
       puts I18n.t('death.press_any_key')
@@ -136,7 +143,7 @@ module Vanilla
     def write_morgue
       messages = Vanilla::ServiceRegistry.get(:message_system)&.get_recent_messages(Vanilla::Morgue::MESSAGE_COUNT) || []
       path = @morgue.write(world: @world, seed: @seed, messages: messages)
-      puts I18n.t('death.morgue_written', path: path)
+      say I18n.t('death.morgue_written', path: path)
     rescue SystemCallError => e
       @logger.error("[Game] Could not write morgue file: #{e.message}")
     end
@@ -151,13 +158,27 @@ module Vanilla
     end
 
     def show_high_scores(rank)
-      puts I18n.t('high_scores.title')
+      say I18n.t('high_scores.title')
       @high_scores.entries.each.with_index(1) do |entry, position|
         row = I18n.t('high_scores.row', rank: position.to_s.rjust(2), score: entry[:score].to_s.rjust(5),
                                         depth: entry[:depth], gold: entry[:gold], seed: entry[:seed])
         row += I18n.t('high_scores.this_run') if position == rank
-        puts row
+        say row
       end
+    end
+
+    # Prints a death screen line, and keeps it for the main screen.
+    def say(line)
+      @farewell << line
+      puts line
+    end
+
+    # Hands the terminal back, even after a crash or Ctrl+C, and leaves the
+    # death summary and the seed in the shell's scrollback.
+    def leave_screen
+      @screen.leave
+      puts @farewell
+      puts I18n.t('farewell.replay', seed: @seed)
     end
 
     def render

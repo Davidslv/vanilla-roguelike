@@ -3,10 +3,9 @@
 module Vanilla
   module Renderers
     # The TerminalRenderer class handles drawing the game state to the terminal.
-    # It's responsible for clearing the screen and rendering the game grid (e.g., maze layout)
-    # as ASCII art, showing walls, paths, and tiles.
-    # This class is part of the rendering system, taking data from the game world
-    # and presenting it visually in a simple, text-based format.
+    # It builds a frame of text lines: the status lines, the maze as ASCII art
+    # (walls, paths and tiles), then the message panel. #present hands the frame
+    # to a Screen, which rewrites only the rows that changed (#237).
 
     class TerminalRenderer < Renderer
       # Separates the values on the status lines (#235).
@@ -17,8 +16,13 @@ module Vanilla
 
       # The player's gold, shown on the status line (#235).
       attr_writer :player_gold
+      # The lines drawn since the last #clear, top row first.
+      attr_reader :frame
 
-      def initialize
+      # @param screen [Screen] where #present writes the frame
+      def initialize(screen: Screen.new)
+        @screen = screen
+        @frame = []
         @seed = nil
         @difficulty = nil
         @turn = nil
@@ -109,22 +113,21 @@ module Vanilla
           output << row_walls # e.g., "+---+   +"
         end
 
-        print output.join("\n") + "\n" # Combine lines and print with final newline
+        @frame.concat(output)
       end
 
+      # Adds lines under what is drawn so far, e.g. the message panel.
+      def write_lines(lines)
+        @frame.concat(lines)
+      end
+
+      # Starts a new frame. Nothing is written until #present.
       def clear
-        system("clear")
+        @frame = []
       end
 
       def present
-        # TODO: To be decided ...
-        # Currently the program is using #draw_grid to print the grid to the terminal
-        # but it might be better to use #present to print the grid to the terminal
-        # and #draw_grid to draw the grid to the screen buffer
-        #
-        # This will allow us to use the same code for both terminal and graphical output
-        # and we can just swap out the #present method for a different implementation
-        # for graphical output
+        @screen.draw(@frame)
       end
 
       private

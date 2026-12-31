@@ -10,12 +10,8 @@ RSpec.describe Vanilla::Systems::RenderSystem do
   def hud(line)
     system.send(:update_renderer_info)
     renderer = system.instance_variable_get(:@renderer)
-    original = $stdout
-    $stdout = StringIO.new
     renderer.draw_grid(Vanilla::MapUtils::Grid.new(2, 2), 'BinaryTree')
-    $stdout.string.lines[line].chomp
-  ensure
-    $stdout = original
+    renderer.frame[line]
   end
 
   before { world.add_entity(player) }

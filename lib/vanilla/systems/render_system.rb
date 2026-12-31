@@ -3,9 +3,10 @@
 module Vanilla
   module Systems
     class RenderSystem < System
-      def initialize(world, difficulty, seed)
+      # @param screen [Vanilla::Renderers::Screen] the terminal the frames go to
+      def initialize(world, difficulty, seed, screen: Vanilla::Renderers::Screen.new)
         super(world)
-        @renderer = Vanilla::Renderers::TerminalRenderer.new
+        @renderer = Vanilla::Renderers::TerminalRenderer.new(screen: screen)
         @difficulty = difficulty
         @seed = seed
         @logger = Vanilla::Logger.instance
@@ -61,7 +62,7 @@ module Vanilla
 
       def render_messages
         message_system = Vanilla::ServiceRegistry.get(:message_system)
-        message_system&.render(self) # Delegate to MessagePanel
+        message_system&.render(@renderer) # MessagePanel adds its rows to the frame
       end
     end
   end

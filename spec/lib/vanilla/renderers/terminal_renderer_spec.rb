@@ -5,22 +5,41 @@ require 'spec_helper'
 # Covers the HUD lines above the maze. These were only checked by eye before,
 # through a manual script (scripts/test_display.rb, now removed).
 RSpec.describe Vanilla::Renderers::TerminalRenderer do
-  subject(:renderer) { described_class.new }
+  subject(:renderer) { described_class.new(screen: screen) }
 
+  let(:output) { StringIO.new }
+  let(:screen) { Vanilla::Renderers::Screen.new(output: output) }
   let(:grid) { Vanilla::MapUtils::Grid.new(2, 3) }
 
   def hud_lines(dev_mode: nil)
-    output = capture_stdout { renderer.draw_grid(grid, 'BinaryTree', dev_mode: dev_mode) }
-    output.lines.first(4).map(&:chomp)
+    renderer.draw_grid(grid, 'BinaryTree', dev_mode: dev_mode)
+    renderer.frame.first(4)
   end
 
-  def capture_stdout
-    original = $stdout
-    $stdout = StringIO.new
-    yield
-    $stdout.string
-  ensure
-    $stdout = original
+  # #237: drawing builds a frame; only #present writes, through the screen.
+  describe '#present' do
+    it 'writes nothing while the frame is drawn' do
+      renderer.draw_grid(grid, 'BinaryTree')
+      renderer.write_lines(['- You see a goblin.'])
+
+      expect(output.string).to eq('')
+    end
+
+    it 'writes the grid and the added lines in one synchronized frame' do
+      renderer.draw_grid(grid, 'BinaryTree')
+      renderer.write_lines(['- You see a goblin.'])
+
+      renderer.present
+
+      expect(output.string).to start_with("\e[?2026h").and include('+---+---+---+', '- You see a goblin.')
+    end
+
+    it 'starts a new frame on #clear' do
+      renderer.write_lines(['old'])
+      renderer.clear
+
+      expect(renderer.frame).to eq([])
+    end
   end
 
   # Proposal 014, #235: one label word per value, gold on screen, depth
