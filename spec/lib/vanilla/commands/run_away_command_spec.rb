@@ -4,10 +4,23 @@ require 'spec_helper'
 
 RSpec.describe Vanilla::Commands::RunAwayCommand do
   let(:world) { instance_double('Vanilla::World') }
-  let(:player) { Vanilla::Entities::Entity.new.tap { |e| e.name = "Player"; e.add_tag(:player) } }
-  let(:monster) { Vanilla::Entities::Entity.new.tap { |e| e.name = "Goblin"; e.add_tag(:monster) } }
+  let(:player) do
+    Vanilla::Entities::Entity.new.tap do |e|
+      e.name = "Player"
+      e.add_tag(:player)
+      e.add_component(Vanilla::Components::PositionComponent.new(row: 5, column: 5))
+    end
+  end
+  let(:monster) do
+    Vanilla::Entities::Entity.new.tap do |e|
+      e.name = "Goblin"
+      e.add_tag(:monster)
+      e.add_component(Vanilla::Components::PositionComponent.new(row: 5, column: 6))
+    end
+  end
   let(:logger) { instance_double('Vanilla::Logger') }
   let(:combat_system) { instance_double('Vanilla::Systems::CombatSystem') }
+  let(:movement_system) { instance_double('Vanilla::Systems::MovementSystem') }
 
   before do
     allow(Vanilla::Logger).to receive(:instance).and_return(logger)
@@ -16,8 +29,10 @@ RSpec.describe Vanilla::Commands::RunAwayCommand do
     allow(logger).to receive(:error)
     allow(logger).to receive(:warn)
     allow(world).to receive(:emit_event)
-    allow(world).to receive(:systems).and_return([[combat_system, 3]])
-    allow(combat_system).to receive(:is_a?).with(Vanilla::Systems::CombatSystem).and_return(true)
+    allow(world).to receive(:systems).and_return([[movement_system, 2], [combat_system, 3]])
+    allow(combat_system).to receive(:is_a?) { |klass| klass == Vanilla::Systems::CombatSystem }
+    allow(movement_system).to receive(:is_a?) { |klass| klass == Vanilla::Systems::MovementSystem }
+    allow(movement_system).to receive(:move).and_return(true)
     allow(combat_system).to receive(:process_attack)
     allow(world).to receive(:end_turn)
   end
@@ -66,6 +81,43 @@ RSpec.describe Vanilla::Commands::RunAwayCommand do
 
         command.execute(world)
         expect(command.instance_variable_get(:@executed)).to be true
+      end
+    end
+
+    context 'when the flee roll succeeds' do
+      before { allow(command).to receive_messages(calculate_flee_chance: 0.5, rand: 0.1) }
+
+      it 'moves the player directly away from the monster first' do
+        command.execute(world)
+
+        expect(movement_system).to have_received(:move).with(player, :west).once
+      end
+
+      it 'tries the next direction away when the first is blocked' do
+        allow(movement_system).to receive(:move).with(player, :west).and_return(false)
+
+        command.execute(world)
+
+        expect(movement_system).to have_received(:move).with(player, :north)
+        expect(world).to have_received(:emit_event).with(:combat_flee_success, anything)
+      end
+
+      it 'never moves toward the monster' do
+        allow(movement_system).to receive(:move).and_return(false)
+
+        command.execute(world)
+
+        expect(movement_system).not_to have_received(:move).with(player, :east)
+      end
+
+      it 'fails the flee and lets the monster attack when there is no cell to flee to' do
+        allow(movement_system).to receive(:move).and_return(false)
+
+        command.execute(world)
+
+        expect(world).to have_received(:emit_event).with(:combat_flee_failed, hash_including(player_id: player.id))
+        expect(world).not_to have_received(:emit_event).with(:combat_flee_success, anything)
+        expect(combat_system).to have_received(:process_attack).with(monster, player)
       end
     end
 

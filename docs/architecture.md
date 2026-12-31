@@ -728,10 +728,9 @@ These are known limits. Read them before a large change.
 
 - **Input blocks inside a system.** `InputSystem#update` waits on the keyboard, so the game is strictly turn-based. Animation or real-time play would need input moved out of the system loop. The headless harness works around it by not registering `InputSystem`.
 - **Two paths through a frame.** When a menu is open, `Game#game_loop` runs input, events and messages by hand, then calls `World#update` with `skip: [input_system]` so it does not block for a second key. Changes to frame order must be checked in both paths.
-- **Global services.** `ServiceRegistry` makes systems reachable from anywhere. `RunAwayCommand` reaches into `MessageSystem` state through it. This couples systems that the ECS split was meant to keep apart.
+- **Global services.** `ServiceRegistry` makes systems reachable from anywhere. This couples systems that the ECS split was meant to keep apart.
 - **MessageSystem is large.** It owns the message log, the combat menu, the inventory menu and their callbacks (about 800 lines). It is the most likely place for a change to have side effects.
 - **One shared random stream.** Every `rand` call draws from the global seed. Adding or reordering a `rand` call shifts every later roll and will change the replay tapes. That is expected; re-record them in the same PR.
 - **Linear entity queries.** `World#query_entities` scans every entity. Fine at current map sizes; large maps or many entities would need an index.
 - **Full redraw.** `TerminalRenderer` prints the whole frame every turn. `#present` is still a stub.
-- **Run away does not move.** `RunAwayCommand` computes a flee direction but only clears the collision; the player stays put.
 

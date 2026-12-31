@@ -7,6 +7,12 @@ module Vanilla
     class RunAwayCommand < Command
       FLEE_CHANCE_MIN = 0.01  # 1%
       FLEE_CHANCE_MAX = 0.30  # 30%
+      DIRECTION_OFFSETS = {
+        north: [-1, 0],
+        south: [1, 0],
+        east: [0, 1],
+        west: [0, -1]
+      }.freeze
 
       attr_reader :player, :monster
 
@@ -26,32 +32,13 @@ module Vanilla
           return
         end
 
-        # Calculate flee chance
         flee_chance = calculate_flee_chance
         @logger.info("[RunAwayCommand] Flee chance: #{(flee_chance * 100).round(2)}%")
 
-        # Attempt to flee
-        if rand < flee_chance
-          # Successful flee
-          move_player_away(world)
-          world.emit_event(:combat_flee_success, {
-            player_id: @player.id,
-            monster_id: @monster.id
-          })
-          @logger.info("[RunAwayCommand] Player successfully fled from monster")
+        if rand < flee_chance && move_player_away(world)
+          flee_succeeded(world)
         else
-          # Failed flee - monster gets attack
-          world.emit_event(:combat_flee_failed, {
-            player_id: @player.id,
-            monster_id: @monster.id
-          })
-
-          combat_system = world.systems.find { |s, _| s.is_a?(Vanilla::Systems::CombatSystem) }&.first
-          if combat_system
-            combat_system.process_attack(@monster, @player)
-          end
-
-          @logger.info("[RunAwayCommand] Player failed to flee, monster attacks")
+          flee_failed(world)
         end
         world.end_turn
 
@@ -67,33 +54,54 @@ module Vanilla
         min + (rand * (max - min))
       end
 
+      def flee_succeeded(world)
+        world.emit_event(:combat_flee_success, { player_id: @player.id, monster_id: @monster.id })
+        @logger.info("[RunAwayCommand] Player successfully fled from monster")
+      end
+
+      # A failed roll, or no cell to flee to: the monster gets an attack.
+      def flee_failed(world)
+        world.emit_event(:combat_flee_failed, { player_id: @player.id, monster_id: @monster.id })
+
+        combat_system = find_system(world, Vanilla::Systems::CombatSystem)
+        combat_system&.process_attack(@monster, @player)
+
+        @logger.info("[RunAwayCommand] Player failed to flee, monster attacks")
+      end
+
+      # Step the player one cell away from the monster through MovementSystem,
+      # so walls, collisions, FOV and level sync are handled as for any move.
+      # Tries the directions that increase the distance to the monster, farthest first.
+      # @return [Boolean] whether the player moved
       def move_player_away(world)
+        movement_system = find_system(world, Vanilla::Systems::MovementSystem)
         player_pos = @player.get_component(:position)
         monster_pos = @monster.get_component(:position)
-        return unless player_pos && monster_pos
+        return false unless movement_system && player_pos && monster_pos
 
-        # Find adjacent tile away from monster
-        # Simple implementation: move in opposite direction
-        dx = player_pos.row - monster_pos.row
-        dy = player_pos.column - monster_pos.column
-
-        # Normalize direction
-        if dx.abs > dy.abs
-          new_row = player_pos.row + (dx > 0 ? 1 : -1)
-          new_col = player_pos.column
-        else
-          new_row = player_pos.row
-          new_col = player_pos.column + (dy > 0 ? 1 : -1)
+        flee_directions(player_pos, monster_pos).any? do |direction|
+          movement_system.move(@player, direction) == true
         end
+      end
 
-        # For now, just clear collision data
-        # Actual movement would need to check if position is valid/walkable
-        # This will be handled by the collision system clearing
-        message_system = Vanilla::ServiceRegistry.get(:message_system)
-        if message_system
-          message_system.instance_variable_set(:@last_collision_data, nil)
-          @logger.debug("[RunAwayCommand] Cleared collision data")
+      def flee_directions(player_pos, monster_pos)
+        current = distance(player_pos.row, player_pos.column, monster_pos)
+        by_distance = DIRECTION_OFFSETS.map do |direction, (row_step, column_step)|
+          [direction, distance(player_pos.row + row_step, player_pos.column + column_step, monster_pos)]
         end
+        by_distance.select { |_direction, dist| dist > current }
+                   .sort_by.with_index { |(_direction, dist), index| [-dist, index] }
+                   .map(&:first)
+      end
+
+      # Squared straight-line distance, so the cell directly away from the
+      # monster ranks above the cells to either side.
+      def distance(row, column, monster_pos)
+        ((row - monster_pos.row)**2) + ((column - monster_pos.column)**2)
+      end
+
+      def find_system(world, klass)
+        world.systems.find { |system, _| system.is_a?(klass) }&.first
       end
     end
   end

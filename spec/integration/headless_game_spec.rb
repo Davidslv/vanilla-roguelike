@@ -127,6 +127,24 @@ RSpec.describe HeadlessGame, type: :integration do
       expect(flee_events).not_to be_empty
       expect(game.selection_mode?).to be(false)
     end
+
+    it 'moves the player off the monster cell when the flee succeeds' do
+      # Force the flee roll to succeed so the spec checks the movement.
+      allow(Vanilla::Commands::RunAwayCommand).to receive(:new).and_wrap_original do |original, *args|
+        original.call(*args).tap { |command| allow(command).to receive(:calculate_flee_chance).and_return(1.0) }
+      end
+      game.start
+      remove_monsters(game)
+      key, monster = stage_adjacent_monster(game)
+      game.press(key)
+      monster_cell = monster.get_component(:position).then { |p| [p.row, p.column] }
+
+      game.press('2')
+
+      expect(game.events(:combat_flee_success)).not_to be_empty
+      expect(game.player_position).not_to eq(monster_cell)
+      expect(game.events(:entity_moved).last.data[:entity_id]).to eq(game.player.id)
+    end
   end
 
   describe 'stairs' do
