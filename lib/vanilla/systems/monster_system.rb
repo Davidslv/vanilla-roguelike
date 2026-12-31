@@ -35,7 +35,6 @@ module Vanilla
         @player = player
         @monsters = []
         @logger = logger || Vanilla::Logger.instance
-        @world.subscribe(:combat_damage, self) # Prepare for future combat events
       end
 
       # Spawn monsters based on the current level difficulty
@@ -80,22 +79,6 @@ module Vanilla
       def player_collision?
         player_pos = @player.get_component(:position)
         monster_at(player_pos.row, player_pos.column) != nil
-      end
-
-      # Handle events, e.g., combat damage
-      # @param event_type [Symbol] The type of event
-      # @param data [Hash] The event data
-      def handle_event(event_type, data)
-        case event_type
-        when :combat_damage
-          monster = @world.get_entity(data[:target_id])
-          if monster&.has_tag?(:monster)
-            health = monster.get_component(:health)
-            new_health = [health.current_health - data[:damage], 0].max
-            health.current_health = new_health
-            @logger.debug("Monster #{data[:target_id]} took #{data[:damage]} damage, health now #{new_health}")
-          end
-        end
       end
 
       private
