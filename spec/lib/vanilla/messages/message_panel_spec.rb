@@ -3,10 +3,14 @@
 require 'spec_helper'
 require 'yaml'
 
-# Issue #171: long messages were cut off mid-word at the panel width.
+# #171: long messages wrap at word boundaries.
+# #238 (Proposal 014, Part 2): the last 5 messages, oldest at the top, this
+# turn's lines marked with >, repeats collapsed, ! for danger and + for good
+# news, then a hint line listing the keys that work.
 RSpec.describe Vanilla::Messages::MessagePanel do
   let(:log) { Vanilla::Messages::MessageLog.new }
   let(:panel) { described_class.new(0, 0, 60, 5, log) }
+  let(:turn) { 7 }
 
   # The longest message text in the locale file, with each placeholder
   # filled by a plausible word.
@@ -18,46 +22,174 @@ RSpec.describe Vanilla::Messages::MessagePanel do
     flatten.call(locale.fetch('en')).max_by(&:length).gsub(/%\{\w+\}/, 'Troll')
   end
 
-  def render(selection_mode: false)
-    original = $stdout
-    $stdout = StringIO.new
-    panel.render(nil, selection_mode)
-    $stdout.string.lines.map(&:chomp)
-  ensure
-    $stdout = original
+  before { allow(Vanilla).to receive(:game_turn).and_return(turn) }
+
+  def say(text, on_turn: turn, **metadata)
+    log.add_message(Vanilla::Messages::Message.new(text, turn: on_turn, metadata: metadata))
   end
 
-  def content(lines)
-    lines[2..-2].map { |line| line[1..-2].strip.delete_prefix('- ') }.join(' ')
+  # The message rows, under the blank line that separates them from the map.
+  def message_rows(selection_mode: false)
+    panel.lines(selection_mode)[1, described_class::MESSAGE_ROWS]
   end
 
-  it 'wraps the longest locale message at word boundaries instead of cutting it' do
-    log.add(longest_message)
-    lines = render
-
-    expect(longest_message.length).to be > 52
-    expect(content(lines)).to start_with(longest_message)
+  def hint(selection_mode: false)
+    panel.lines(selection_mode).last
   end
 
-  it 'wraps the combat death message so the end is visible' do
-    log.add('death.player_dies', enemy: 'Troll')
+  describe 'message order' do
+    it 'shows the newest message at the bottom' do
+      say('First.', on_turn: 5)
+      say('Second.', on_turn: 6)
 
-    expect(content(render)).to include('Your adventure ends here.')
+      expect(message_rows.last(2)).to eq(['  First.', '  Second.'])
+    end
+
+    it 'shows the last 5 messages' do
+      %w[One Two Three Four Five Six].each_with_index { |word, index| say("#{word}.", on_turn: index) }
+
+      expect(message_rows.reject(&:empty?).map(&:strip)).to eq(%w[Two. Three. Four. Five. Six.])
+    end
+
+    it 'keeps the same number of message rows, padding above the oldest' do
+      say('Only one.', on_turn: 1)
+
+      expect(message_rows.size).to eq(described_class::MESSAGE_ROWS)
+      expect(message_rows.last).to eq('  Only one.')
+    end
   end
 
-  it 'keeps every line the width of the border' do
-    log.add('death.player_dies', enemy: 'Troll')
-    log.add(longest_message)
-    lines = render(selection_mode: true)
+  describe 'this-turn marker' do
+    it "starts this turn's lines with > and older lines with two spaces" do
+      say('Old news.', on_turn: turn - 1)
+      say('Just now.')
 
-    expect(lines.map(&:length).uniq).to eq([lines.first.length])
+      expect(message_rows.last(2)).to eq(['  Old news.', '> Just now.'])
+    end
   end
 
-  it 'keeps the panel height fixed when messages wrap' do
-    3.times { log.add('Short.') }
-    short_height = render.size
-    3.times { log.add(longest_message) }
+  describe 'repeats' do
+    it 'collapses the same message in a row into one line with a count' do
+      say('monster.spawned', monster: 'An orc', on_turn: 1)
+      say('monster.spawned', monster: 'An orc', on_turn: 2)
 
-    expect(render.size).to eq(short_height)
+      expect(message_rows.reject(&:empty?)).to eq(['  An orc appears! (x2)'])
+    end
+
+    it 'marks a collapsed line as this turn when its newest copy is' do
+      say('monster.spawned', monster: 'An orc', on_turn: turn - 1)
+      say('monster.spawned', monster: 'An orc')
+
+      expect(message_rows.last).to eq('> An orc appears! (x2)')
+    end
+
+    it 'keeps repeats apart when another message comes between them' do
+      say('monster.spawned', monster: 'An orc', on_turn: 1)
+      say('Something else.', on_turn: 2)
+      say('monster.spawned', monster: 'An orc', on_turn: 3)
+
+      expect(message_rows.last(3).map(&:strip)).to eq(['An orc appears!', 'Something else.', 'An orc appears!'])
+    end
+  end
+
+  describe 'tone' do
+    it 'starts danger with !' do
+      say('combat.enemy_hit', enemy: 'orc', damage: 3)
+
+      expect(message_rows.last).to eq('> ! The orc hits you for 3 damage!')
+    end
+
+    it 'starts good news with +' do
+      say('combat.player_kill', enemy: 'orc')
+
+      expect(message_rows.last).to eq('> + You slay the orc!')
+    end
+
+    it 'leaves other messages plain' do
+      say('combat.collision', enemy: 'an orc')
+
+      expect(message_rows.last).to eq('> You bump into an orc.')
+    end
+  end
+
+  describe 'wrapping (#171)' do
+    it 'wraps the longest locale message at word boundaries instead of cutting it' do
+      say(longest_message)
+
+      expect(longest_message.length).to be > 58
+      expect(message_rows.map(&:strip).join(' ')).to end_with(longest_message)
+    end
+
+    it 'indents wrapped rows under the text, past the marker' do
+      say('death.player_dies', enemy: 'cave troll of the northern deep')
+
+      first, second = message_rows.last(2)
+      expect(first).to start_with('> ! You have fallen')
+      expect(second).to start_with('    ')
+    end
+
+    it 'keeps every row within the panel width' do
+      3.times { |index| say(longest_message, on_turn: index) }
+
+      expect(panel.lines.map(&:length).max).to be <= 60
+    end
+
+    it 'drops the oldest messages before cutting a wrapped one' do
+      5.times { |index| say(longest_message, on_turn: index) }
+
+      expect(message_rows.size).to eq(described_class::MESSAGE_ROWS)
+      expect(message_rows.reject(&:empty?).first).to match(/\A[> ] \S/)
+    end
+  end
+
+  describe 'hint line' do
+    it 'lists the map keys when no menu is open' do
+      expect(hint).to eq('hjkl/arrows move   . rest   m menu   q quit')
+    end
+
+    it 'lists the option keys and how to close an open menu' do
+      log.add('menu.inventory', options: [{ key: 'i', content: 'Inventory (1 items)', callback: :show_inventory }])
+
+      expect(hint(selection_mode: true)).to eq('i choose   m close   q quit')
+    end
+
+    it 'shows a run of numbers as a range' do
+      log.add('inventory.items', options: (1..3).map { |n| { key: n.to_s, content: "Item #{n}", callback: :select_item } })
+
+      expect(hint(selection_mode: true)).to start_with('1-3 choose')
+    end
+
+    it 'leaves m out of the fight menu, which hides its close option' do
+      log.add('combat.collision', enemy: 'an orc',
+                                  options: [{ key: '1', content: 'Attack', callback: :attack_monster },
+                                            { key: '2', content: 'Run away', callback: :run_away_from_monster }])
+
+      expect(hint(selection_mode: true)).to eq('1-2 choose   q quit')
+    end
+  end
+
+  describe 'menu box' do
+    before do
+      say('combat.player_kill', enemy: 'goblin')
+      log.add('inventory.items', options: [{ key: '1', content: 'Dagger', callback: :select_item }])
+    end
+
+    def box
+      panel.lines(true).drop_while { |line| !line.start_with?('+--') }[0..-2]
+    end
+
+    it 'titles the inventory box and lists only its options, no messages' do
+      expect(box.first).to start_with('+-- Inventory ')
+      expect(box.join("\n")).to include('[1] Dagger')
+      expect(box.join("\n")).not_to include('slay')
+    end
+
+    it 'keeps the messages above the box' do
+      expect(message_rows(selection_mode: true).last).to eq('> + You slay the goblin!')
+    end
+
+    it 'keeps every box line the width of its border' do
+      expect(box.map(&:length).uniq).to eq([box.first.length])
+    end
   end
 end

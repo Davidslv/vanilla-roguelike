@@ -46,11 +46,11 @@ RSpec.describe 'Menu labels', type: :integration do # rubocop:disable RSpec/Desc
     expect(text).not_to include('Inventory Items:')
   end
 
-  it 'titles the item actions menu [Inventory]' do
+  it 'titles the item actions menu Inventory (#238: in the box border)' do
     %w[m i 1].each { |key| game.press(key) }
     text = panel_text
 
-    expect(text).to include('[Inventory]', 'What would you like to do with Apple?')
+    expect(text).to include('+-- Inventory ', 'What would you like to do with Apple?')
     expect(text).to include('[1] Use Apple', '[2] Drop Apple', '[b] Back to inventory')
     expect(text).not_to include('Messages (Turn')
   end

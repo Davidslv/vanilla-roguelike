@@ -1,12 +1,23 @@
 # frozen_string_literal: true
 
+require_relative 'tone'
+
 module Vanilla
   module Messages
-    # The MessagePanel class displays a panel of messages beneath the game map in a roguelike game.
-    # It shows recent messages (e.g., "You moved to (3, 5)") and, in selection mode, options for the player
-    # to choose from (e.g., "[1] Attack Monster"). The panel supports scrolling to view older messages and
-    # uses a renderer to draw to the screen. It observes the message log for updates, ensuring the display
-    # stays current with the game state.
+    # The MessagePanel draws the lines under the map (#238, Proposal 014 Part 2):
+    #
+    #   (blank)
+    #     An orc appears! (x2)        <- older lines start with two spaces
+    #   > ! The orc hits you for 3.   <- this turn's lines start with >
+    #   (blank)
+    #   +-- Inventory ----------+     <- only while a menu is open
+    #   | [1] Dagger            |
+    #   +-----------------------+
+    #   hjkl/arrows move   m menu    <- the keys that work right now
+    #
+    # The last MESSAGE_COUNT messages, oldest at the top so the newest sits next
+    # to the menu and hint. Repeats in a row collapse into one line. "!" marks
+    # danger and "+" good news (see Tone), so the tone reads without colour.
 
     class MessagePanel
       # Color mappings for importance and category (shared between methods)
@@ -29,11 +40,17 @@ module Vanilla
       # "Inventory Items:") repeats the options, so the panel hides it (#157).
       OPTION_ONLY_MESSAGES = %w[menu.inventory inventory.items].freeze
 
-      MESSAGE_PREFIX = '- '
-      CONTINUATION_PREFIX = '  '
+      MESSAGE_COUNT = 5
+      # Rows kept for messages, so the menu and hint line don't jump when a
+      # message wraps. Older messages drop out before a wrapped one is cut.
+      MESSAGE_ROWS = 6
+      THIS_TURN = '>'
+      EARLIER = ' '
 
       # Option callbacks that mean the inventory menu is open (#157).
       INVENTORY_CALLBACKS = [:select_item, :use_item, :drop_item].freeze
+      # Menus the player must answer. The panel shows no close option for them.
+      MUST_CHOOSE_MESSAGES = %w[combat.collision loot.dropped].freeze
 
       attr_reader :x, :y, :width, :height, :message_log
 
@@ -64,73 +81,12 @@ module Vanilla
         renderer ? renderer.write_lines(rows) : puts(rows)
       end
 
-      # @return [Array<String>] the panel, top border to bottom border
+      # @return [Array<String>] a blank line, the messages, a blank line, the
+      #   menu box when a menu is open, then the hint line
       def lines(selection_mode = false)
-        rows = []
-        # Adjust the width to account for borders (| on each side), so the content fits inside
-        # Currently this is manually set to 5 to account for the borders and padding.
-        width_adjusted = @width - 5
-
-        # Draw the top border: a + followed by dashes (e.g., +------+) to frame the panel
-        rows << "+#{'-' * width_adjusted}+"
-
-        # Get the current game turn (e.g., 42) to show in the header
-        turn = Vanilla.game_turn
-
-        # Create the header text, e.g., "Messages (Turn 42):", or "[Inventory]"
-        # while the inventory menu is open
-        header = inventory_menu? ? I18n.t('menu.inventory_title') : "Messages (Turn #{turn}):"
-
-        # Calculate padding to right-align the header within the adjusted width
-        # - 1 for the padding accounting the pipe character to be aligned with the top border.
-        padding = width_adjusted - header.length - 1
-
-        # Draw the header line, e.g., "| Messages (Turn 42):    |" (padded with spaces)
-        rows << "| #{header}#{' ' * padding}|"
-
-        # Determine how many messages to show: reduce height by 2 (for header and bottom border),
-        # or by 3 if in selection mode (to make room for options)
-        visible_message_count = @height - (selection_mode ? 3 : 2)
-
-        # The most recent messages, newest first, wrapped at word boundaries
-        # (#171) and limited to the visible line count
-        message_lines(visible_message_count, width_adjusted - 1).each { |text| rows << panel_line(text, width_adjusted) }
-
-        # If in selection mode, show a menu of options for the player to choose from
-        if selection_mode
-          # Draw a separator line for the options section, e.g., "| Options:    |"
-          rows << panel_line('Options:', width_adjusted)
-
-          # Check if there are any options to display
-          if @message_log.options.empty?
-            # If no options, show a message indicating how to close the menu
-            rows << panel_line("No options available, press 'm' to close", width_adjusted)
-          else
-            # For each option, draw a line with the option key and content
-            @message_log.options.each do |opt|
-              # Format the option, e.g., "[1] Attack Monster", truncated to fit
-              rows << panel_line("[#{opt[:key]}] #{opt[:content]}", width_adjusted)
-            end
-
-            # Check if this is a combat collision or loot drop (player must make a decision)
-            is_combat_collision = @message_log.messages.any? do |msg|
-              msg.content.to_s == "combat.collision" && !msg.options.empty?
-            end
-            
-            is_loot_drop = @message_log.messages.any? do |msg|
-              msg.content.to_s == "loot.dropped" && !msg.options.empty?
-            end
-
-            # Only show "Close Menu" option if NOT a combat collision or loot drop
-            unless is_combat_collision || is_loot_drop
-              rows << panel_line("[m] #{I18n.t('menu.close')}", width_adjusted)
-            end
-          end
-        end
-
-        # Draw the bottom border, matching the top: +------+
-        rows << "+#{'-' * width_adjusted}+"
-        rows
+        rows = ['', *message_rows, '']
+        rows.concat(menu_box) if selection_mode
+        rows << hint_line(selection_mode)
       end
 
       def cleanup
@@ -156,26 +112,92 @@ module Vanilla
       # --- Private Implementation Details ---
       private
 
-      # One row inside the border, e.g. "| - You moved |", as wide as the
-      # top border. Text that does not fit is cut.
-      def panel_line(text, width_adjusted)
-        inner = width_adjusted - 1
+      # --- Messages ---
+
+      # The last messages, oldest first, padded at the top to MESSAGE_ROWS.
+      def message_rows
+        blocks = collapsed_messages.first(MESSAGE_COUNT).reverse.map { |entry| message_block(*entry) }
+        blocks.shift while blocks.sum(&:size) > MESSAGE_ROWS
+        rows = blocks.flatten
+        Array.new(MESSAGE_ROWS - rows.size, '') + rows
+      end
+
+      # @return [Array<Array(Message, Integer)>] newest first: the newest copy
+      #   of each run of equal messages, and how many there were in a row
+      def collapsed_messages
+        @message_log.messages
+                    .reject { |msg| OPTION_ONLY_MESSAGES.include?(msg.content.to_s) }
+                    .chunk_while { |newer, older| newer.translated_text == older.translated_text }
+                    .map { |run| [run.first, run.size] }
+      end
+
+      # "> ! The orc hits you", then wrapped rows indented under the text
+      def message_block(message, count)
+        text = message.translated_text.to_s
+        text += " (x#{count})" if count > 1
+        marker = message.turn == Vanilla.game_turn ? THIS_TURN : EARLIER
+        prefix = [marker, Tone.prefix_for(message.content)].compact.join(' ') + ' '
+        wrap(text, @width - prefix.length).each_with_index.map do |row, index|
+          (index.zero? ? prefix : ' ' * prefix.length) + row
+        end
+      end
+
+      # --- Menu ---
+
+      def menu_box
+        title = inventory_menu? ? I18n.t('menu.inventory_title').delete('[]') : 'Options'
+        ["+#{"-- #{title} ".ljust(box_width, '-')}+", *option_lines.map { |text| box_line(text) }, "+#{'-' * box_width}+"]
+      end
+
+      def option_lines
+        options = @message_log.options
+        return ["No options available, press 'm' to close"] if options.empty?
+
+        lines = options.map { |opt| "[#{opt[:key]}] #{opt[:content]}" }
+        must_choose? ? lines : lines << "[m] #{I18n.t('menu.close')}"
+      end
+
+      # Combat and loot menus have to be answered (#146), so they show no close option.
+      def must_choose?
+        @message_log.messages.any? do |msg|
+          MUST_CHOOSE_MESSAGES.include?(msg.content.to_s) && !msg.options.empty?
+        end
+      end
+
+      # The box's inner width, inside the + or | at each end.
+      def box_width
+        @width - 5
+      end
+
+      # One row inside the border, e.g. "| [1] Dagger |". Text that does not fit is cut.
+      def box_line(text)
+        inner = box_width - 1
         "| #{text[0, inner].ljust(inner)}|"
       end
 
-      # @return [Array<String>] up to `count` rows of message text
-      def message_lines(count, width)
-        @message_log.messages
-                    .reject { |msg| OPTION_ONLY_MESSAGES.include?(msg.content.to_s) }
-                    .lazy
-                    .flat_map { |msg| message_rows(msg, width) }
-                    .first(count)
+      # --- Hint line ---
+
+      def hint_line(selection_mode)
+        return Vanilla::Keys.hint(Vanilla::Keys::MAP) unless selection_mode
+
+        bindings = []
+        keys = @message_log.options.map { |opt| opt[:key].to_s }
+        bindings << Vanilla::Keys::Binding.new(keys: keys, label: key_label(keys), action: 'choose') unless keys.empty?
+        bindings << Vanilla::Keys::CLOSE_MENU unless must_choose?
+        bindings << Vanilla::Keys::QUIT
+        Vanilla::Keys.hint(bindings)
       end
 
-      # "- first row", then "  continued" for each wrapped row
-      def message_rows(msg, width)
-        rows = wrap(msg.translated_text.to_s, width - MESSAGE_PREFIX.length)
-        rows.each_with_index.map { |row, index| (index.zero? ? MESSAGE_PREFIX : CONTINUATION_PREFIX) + row }
+      # "1-3", or "1-2 b" when letters follow the numbers
+      def key_label(keys)
+        numbers, letters = keys.partition { |key| key.match?(/\A\d\z/) }
+        sorted = numbers.map(&:to_i).sort
+        range = if sorted.size > 1 && sorted.each_cons(2).all? { |a, b| b == a + 1 }
+                  "#{sorted.first}-#{sorted.last}"
+                else
+                  sorted.join(' ')
+                end
+        [range, *letters].reject(&:empty?).join(' ')
       end
 
       # Splits text into rows of at most `width` characters, breaking between
