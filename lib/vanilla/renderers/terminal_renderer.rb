@@ -9,18 +9,30 @@ module Vanilla
     # and presenting it visually in a simple, text-based format.
 
     class TerminalRenderer < Renderer
+      # Separates the values on the status lines (#235).
+      FIELD_GAP = '   '
+      # HP cues, in words so they read without colour (Proposal 014).
+      HP_CUES = [[0.25, 'critical'], [0.5, 'low']].freeze
+      NOT_HUNGRY = 'Not hungry'
+
+      # The player's gold, shown on the status line (#235).
+      attr_writer :player_gold
+
       def initialize
         @seed = nil
         @difficulty = nil
+        @turn = nil
+        @player_gold = nil
         @player_health = nil
         @player_max_health = nil
         @player_hunger = nil
         @player_experience = nil
       end
 
-      def set_game_info(seed:, difficulty:)
+      def set_game_info(seed:, difficulty:, turn: nil)
         @seed = seed
         @difficulty = difficulty
+        @turn = turn
       end
 
       def set_player_health(current:, max:)
@@ -43,44 +55,8 @@ module Vanilla
       def draw_grid(grid, algorithm, visibility: nil, dev_mode: nil)
         Vanilla::Logger.instance.warn("[TerminalRenderer] Drawing grid with algorithm: #{algorithm}")
 
-        # Check if FOV is active
-        fov_active = visibility && !(dev_mode&.fov_disabled)
-
-        # Build status lines
-        header_parts = []
-        header_parts << "Vanilla Roguelike"
-
-        if @seed
-          header_parts << "Seed: #{@seed}"
-        end
-
-        # Add dev mode indicator if active
-        if dev_mode&.fov_disabled
-          header_parts << "DEV MODE: FOV OFF"
-        end
-
-        # Build HP and Level line
-        player_info_parts = []
-        if @player_health && @player_max_health
-          health_percent = (@player_health.to_f / @player_max_health * 100).round
-          player_info_parts << "HP: #{@player_health}/#{@player_max_health} (#{health_percent}%)"
-        end
-
-        player_info_parts << experience_label if @player_experience
-
-        if @difficulty
-          player_info_parts << "Level: #{@difficulty}"
-        end
-
-        hunger_label = Vanilla::Hunger.label(@player_hunger)
-        player_info_parts << hunger_label if hunger_label
-
-        output = [
-          header_parts.join(" | "),
-          "Rows: #{grid.rows} | Columns: #{grid.columns} | Algorithm: #{algorithm}", # Grid info
-          player_info_parts.join(" | "), # HP and Level on separate line
-          "\n" # Spacing
-        ]
+        fov_active = visibility && !dev_mode&.fov_disabled
+        output = [game_line, player_line, seed_line, dev_line(grid, algorithm, dev_mode), ''].compact
 
         # Draw the top border: +---+---+... based on column count
         top_border = "+"
@@ -153,10 +129,50 @@ module Vanilla
 
       private
 
-      # "Lv 2  XP 14/20": level, total XP and the total needed for the next level.
+      # "Vanilla   Depth 2   Turn 14"
+      def game_line
+        parts = ['Vanilla']
+        parts << "Depth #{@difficulty}" if @difficulty
+        parts << "Turn #{@turn}" if @turn
+        parts.join(FIELD_GAP)
+      end
+
+      # The whole seed, on its own line so 39 digits never wrap. Players put it
+      # in bug reports to replay a game, so it is never shortened.
+      def seed_line
+        "Seed #{@seed}" if @seed
+      end
+
+      # "HP 40/100 (low)   Gold 10   Lv 2 (XP 14/20)   Not hungry"
+      def player_line
+        return '' unless @player_health && @player_max_health
+
+        parts = [health_label]
+        parts << "Gold #{@player_gold}" if @player_gold
+        parts << experience_label if @player_experience
+        parts << (Vanilla::Hunger.label(@player_hunger) || NOT_HUNGRY) if @player_hunger
+        parts.join(FIELD_GAP)
+      end
+
+      # Grid size and algorithm matter to developers, not players: dev mode only.
+      def dev_line(grid, algorithm, dev_mode)
+        return nil unless dev_mode
+
+        fov = dev_mode.fov_disabled ? 'FOV off' : 'FOV on'
+        ['Dev', "Rows #{grid.rows}", "Columns #{grid.columns}", "Algorithm #{algorithm}", fov].join(FIELD_GAP)
+      end
+
+      def health_label
+        label = "HP #{@player_health}/#{@player_max_health}"
+        share = @player_health.to_f / @player_max_health
+        cue = HP_CUES.find { |limit, _word| share <= limit }&.last
+        cue ? "#{label} (#{cue})" : label
+      end
+
+      # "Lv 2 (XP 14/20)": level, total XP and the total needed for the next level.
       def experience_label
         level = @player_experience[:level]
-        "Lv #{level}  XP #{@player_experience[:xp]}/#{Vanilla::Progression.xp_for_next_level(level)}"
+        "Lv #{level} (XP #{@player_experience[:xp]}/#{Vanilla::Progression.xp_for_next_level(level)})"
       end
 
       # Get dimmed tile character for explored but not visible cells
