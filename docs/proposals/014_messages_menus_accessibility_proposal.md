@@ -2,13 +2,26 @@
 
 ## Status
 
-**Proposed.** Drafted 2026-12-31 after a play session where the gold total was nowhere on screen and the Fight/Run menu was hard to tell apart from the messages. Rewritten the same day against current accessibility standards (Xbox Accessibility Guidelines 2023, W3C COGA 2021, AbleGamers APX) and what 2026 terminals can do.
+**Accepted** 2026-12-31 (#234), delivered in Epic #246. Drafted 2026-12-31 after a play session where the gold total was nowhere on screen and the Fight/Run menu was hard to tell apart from the messages. Rewritten the same day against current accessibility standards (Xbox Accessibility Guidelines 2023, W3C COGA 2021, AbleGamers APX) and what 2026 terminals can do.
 
 **Created:** 2026-12-31
 **Project:** vanilla-roguelike
 **Author:** David Silva
 **Feature request:** https://github.com/Davidslv/vanilla-roguelike/issues/234
-**Epic:** to be created with `/break-down` once accepted
+**Epic:** https://github.com/Davidslv/vanilla-roguelike/issues/246
+**Sub-issues:**
+- https://github.com/Davidslv/vanilla-roguelike/issues/235: Status line
+- https://github.com/Davidslv/vanilla-roguelike/issues/236: Message wording
+- https://github.com/Davidslv/vanilla-roguelike/issues/231: Potions stack into one
+- https://github.com/Davidslv/vanilla-roguelike/issues/237: Flicker-free redraw
+- https://github.com/Davidslv/vanilla-roguelike/issues/238: Message log order, marker, collapse, hint line
+- https://github.com/Davidslv/vanilla-roguelike/issues/239: UI model and menu stack (closes #208)
+- https://github.com/Davidslv/vanilla-roguelike/issues/240: Inventory, history and help screens
+- https://github.com/Davidslv/vanilla-roguelike/issues/241: Kitty keyboard protocol and mouse
+- https://github.com/Davidslv/vanilla-roguelike/issues/242: Themes, NO_COLOR, contrast
+- https://github.com/Davidslv/vanilla-roguelike/issues/243: Settings, presets, pause on danger
+- https://github.com/Davidslv/vanilla-roguelike/issues/244: Screen reader mode, status summary
+- https://github.com/Davidslv/vanilla-roguelike/issues/245: Speech and earcons
 **Related:** #233 (PR evidence and `scripts/record_session.rb`), #208 (stale combat menu), #231 (potions stack into one), #194 (look at a cell)
 
 ## Summary
