@@ -133,6 +133,24 @@ class HeadlessGame
     type ? all.select { |event| event.type == type } : all.dup
   end
 
+  # Stands in for Vanilla::Renderers::Screen: keeps the frame instead of
+  # writing it to a terminal.
+  class FrameRecorder
+    attr_reader :lines
+
+    def draw(lines)
+      @lines = lines.dup
+    end
+  end
+
+  # What the real RenderSystem would draw now, as lines of plain text (#238).
+  # Screen snapshot specs compare it with files in spec/fixtures/screens/.
+  def screen
+    recorder = FrameRecorder.new
+    Vanilla::Systems::RenderSystem.new(@world, @difficulty, @seed, screen: recorder).update(nil)
+    recorder.lines
+  end
+
   def recent_messages(limit = 10)
     @message_system.get_recent_messages(limit)
   end
