@@ -1,32 +1,43 @@
-# Proposal 014: Readable messages, menus and inventory
+# Readable, Navigable, Accessible Interface - Proposal 014
 
-> [!NOTE]
-> Drafted 2026-12-31 after a play session: the gold total was nowhere on screen, and the Fight/Run menu was hard to tell apart from the messages.
+## Status
 
-## Overview
+**Proposed.** Drafted 2026-12-31 after a play session where the gold total was nowhere on screen and the Fight/Run menu was hard to tell apart from the messages. Rewritten the same day against current accessibility standards (Xbox Accessibility Guidelines 2023, W3C COGA 2021, AbleGamers APX) and what 2026 terminals can do.
 
-Make the screen under the map easy to read and easy to drive from the keyboard, for every player, including players who are colour-blind, use a screen magnifier or a screen reader.
+**Created:** 2026-12-31
+**Project:** vanilla-roguelike
+**Author:** David Silva
+**Feature request:** https://github.com/Davidslv/vanilla-roguelike/issues/234
+**Epic:** to be created with `/break-down` once accepted
+**Related:** #233 (PR evidence and `scripts/record_session.rb`), #208 (stale combat menu), #231 (potions stack into one), #194 (look at a cell)
 
-Four parts:
+## Summary
 
-1. **A status line that answers "how am I doing?"**: HP, gold, depth, level, hunger.
-2. **A message log that reads top to bottom**: oldest first, newest last, this turn's messages marked, repeats collapsed, a full history screen.
-3. **Menus as their own thing**: one menu open at a time, in its own box, with a title, a key prompt, and the same keys everywhere.
-4. **An inventory you can reach and read in one key**: letters a–t for all 20 slots, stacks shown, item details on the action screen.
+Rebuild everything the player reads or presses outside the map: status line, message log, menus, inventory, history and help. The aim is that any player can read the screen, learn the keys and finish a run, including colour-blind players, players with low vision or dyslexia, players who find dense screens tiring, and blind players using a screen reader or speech.
 
-## Motivation
+The core idea is **one interface model, several presentations**:
 
-The game is the companion code to a book about building a roguelike. The screen is the first thing a reader sees. Right now a player can't see their gold, and a menu looks like two more messages.
+- Systems describe what the player needs to know as data: the status, new messages, and the open menu with its focus.
+- A **visual renderer** draws that model as today's map screen, fixed.
+- A **linear renderer** prints the same model as plain, labelled lines for screen readers.
+- An optional **speech sink** reads it aloud through the operating system's voice.
 
-Accessibility matters here because a terminal game has a small set of tools: text, a few colours and the keyboard. Each one has to carry meaning on its own.
+Presets offered on first launch switch between them.
 
-## Current state (verified against the code)
+## Problem Statement
 
-Screens below come from the headless harness on seed `192443229114273934045147824572330136675`, keys `jkjkjkllllljkljkjk`, with the message panel rendered directly.
-
-**Bump into a monster**
+The screen on seed `192443229114273934045147824572330136675`, keys `jkjkjkllllljkljkjk`, when the player bumps an orc (frame from the #229 recording):
 
 ```
+Vanilla Roguelike | Seed: 192443229114273934045147824572330136675
+Rows: 8 | Columns: 14 | Algorithm: RecursiveBacktracker
+HP: 100/100 (100%) | Lv 1  XP 0/10 | Level: 1
+
+
++---+---+---+---+---+---+---+---+---+---+---+---+---+---+
+|                         @   M                         |
++   +   +---+---+   +   +   +---+   +   +   +   +   +   +
+   ... 15 more map rows ...
 +-------------------------------------------------------+
 | Messages (Turn 14):                                   |
 | - You bump into a Orc!                                |
@@ -37,17 +48,17 @@ Screens below come from the headless harness on seed `19244322911427393404514782
 +-------------------------------------------------------+
 ```
 
-**After the kill**
+The panels below were rendered from the headless harness by calling `MessageSystem#render`.
+
+After the kill and the pickup there is no gold total anywhere, and one death gets two lines:
 
 ```
+| - You picked up: 10 gold                              |
+| - The monster is no more.                             |
 | - You slay the Orc!                                   |
-| - Loot dropped! Pick up?                              |
-| Options:                                              |
-| [1] Pick up loot                                      |
-| [2] Leave loot                                        |
 ```
 
-**Inventory with 8 stacks (`m`, then `i`)**
+The inventory (`m`, then `i`) shows old messages taking space, the menu repeating itself, and the Strength Potion gone (#231):
 
 ```
 | [Inventory]                                           |
@@ -55,178 +66,432 @@ Screens below come from the headless harness on seed `19244322911427393404514782
 | - A monster appears!                                  |
 | Options:                                              |
 | [1] Short Sword                                       |
-| [2] Leather Armor                                     |
 | [3] Healing Potion (x4)                               |
 | ...                                                   |
-| [8] Dagger                                            |
 | [i] Inventory (8 items)                               |
 | [m] Close Menu                                        |
 ```
 
-What the code does today:
+What the code does, and which guideline each problem breaks:
 
-| Area | Behaviour | Where |
+| Problem | Where | Breaks |
 |---|---|---|
-| Status | HP, XP level, depth (labelled `Level:`) and hunger. No gold. Rows, columns and maze algorithm take a whole line. | `Renderers::TerminalRenderer#draw_grid` |
-| Message order | Newest first (`MessageLog#add_message` uses `unshift`). The latest event sits furthest from the menu. | `messages/message_log.rb` |
-| Message room | The panel shows 2–4 lines. History keeps 20 messages. `MessagePanel#scroll_up` and `#scroll_down` exist, but no key calls them, so older messages can't be read. | `messages/message_panel.rb`, `message_manager.rb` |
-| Repeats | Identical messages each take a line ("A monster appears!" twice). | `message_panel.rb` |
-| Colour | None. `IMPORTANCE_COLORS`, `CATEGORY_COLORS`, `render_message_object` and `format_message_object` are never called. All output is plain `puts`. | `message_panel.rb` |
-| Menus | A menu is the `options` array of whatever messages are in the log (`MessageLog#options` is `flat_map(&:options)`). Open menu state is spread over that array, `MessageManager#selection_mode`, `@last_collision_data` and `@last_loot_data`. A stale message can keep options alive (#208). | `message_log.rb`, `systems/message_system.rb` |
-| Menu keys | `1`/`2` mean Attack/Run, Pick up/Leave, item 1/item 2, and Equip/Drop, depending on which message is in the log. Close is `m`. The locale string `menu_quit_prompt` says `q` exits menu mode, but `q` quits the game. Esc does nothing in most menus. Arrow keys and Enter don't select. | `input_system.rb`, `message_system.rb#handle_input`, `config/locales/en.yml` |
-| Menu look | The options sit in the message box under an `Options:` line, styled like messages. No question, no prompt. `[m] Close Menu` is hidden in combat and loot menus, with nothing saying why. | `message_panel.rb#render` |
-| Loot | "Loot dropped! Pick up?" doesn't say what dropped. The pickup message names the gold but not the new total. | `message_system.rb#handle_loot_dropped`, `en.yml` |
-| Inventory access | `m` then `i`, then a number, then an action number. The list repeats `[i] Inventory (8 items)` inside the inventory. | `message_system.rb` |
-| Inventory keys | Numbers `1`–`9`. Slots 10–20 can't be chosen (`max_size: 20`). | `messages/inventory_menu.rb` |
-| Stacking | `InventoryComponent#find_stackable_item` matches on `item_type` only, so a Strength Potion joins a Healing Potion stack and is lost. `add` checks `full?` before trying to stack, so a full bag refuses an apple it could stack. | `components/inventory_component.rb` |
-| Grammar | "a Orc", "You moved" with no full stop, two death lines for one kill ("You slay the Orc!" and "The monster is no more."). | `en.yml`, `message_system.rb` |
-| Redraw | `system("clear")` and a full reprint each frame. A screen reader re-reads the whole screen or nothing useful. | `TerminalRenderer#clear` |
+| No gold on screen. Depth is labelled `Level:` next to `Lv 1`. A whole line goes to rows, columns and algorithm. | `TerminalRenderer#draw_grid` | COGA 4.7.5 do not rely on memory; COGA 4.6.3 avoid too much content |
+| "You moved" is logged on every step and pushes real events out of a 2–4 line panel. | `MessageSystem#handle_event` (`:entity_moved`) | COGA 4.6.3 avoid too much content |
+| The newest message is at the top. 20 are kept, and no key shows older ones (`MessagePanel#scroll_up` is never called). | `message_log.rb`, `message_panel.rb` | GAG "replay narrative and instructions"; APX Total Recall |
+| A menu is the `options` of whatever messages are in the log. `1` means Attack, Pick up, item 1 or Equip, depending on the log. Stale options survive (#208). | `MessageLog#options`, `message_system.rb` | XAG 112 consistent navigation; XAG 114 UI context |
+| Menus look like messages: an `Options:` line, with no question and no key prompt. `[m] Close Menu` is hidden in combat and loot without saying why. Esc does nothing in most menus. The locale says `q` closes menus, but `q` quits. | `message_panel.rb#render`, `en.yml` | XAG 112 "back always works"; XAG 114; COGA 4.5.2 let users go back |
+| The inventory needs 3 key presses to reach. Only 1–9 can be chosen, from 20 slots. | `inventory_menu.rb` | XAG 112 large lists need a second way to find things |
+| No colour at all. The colour tables in `MessagePanel` are dead code. | `message_panel.rb` | XAG 103 additional cues (once colour exists) |
+| "a Orc", "You moved" with no full stop, two lines per kill, "Loot dropped! Pick up?" without saying what dropped. | `en.yml`, `message_system.rb` | COGA 4.4.1 clear words; COGA 4.8.3 state the results of actions |
+| `system("clear")` and a full reprint each turn. The screen flickers, and a screen reader re-reads or loses its place. | `TerminalRenderer#clear` | XAG 106 screen narration; XAG 117 visual distractions |
+| No in-game list of keys. | | XAG 114 UI context |
 
-## Design summary
+## Why this codebase makes it possible
 
-### Part 1: status line
+| Ingredient | Where | Why it matters |
+|---|---|---|
+| Every state change is an event | `events/types.rb`, `EventManager` | A linear renderer and a speech sink can listen to the same events the log already gets. No game system changes. |
+| Message text is in i18n | `config/locales/en.yml` | Wording rules can be checked by a spec over one file. |
+| Headless harness | `spec/support/headless_game.rb` | Every screen in this proposal can be rendered in a spec and compared to a checked-in snapshot. |
+| Seeded, replayable runs | `--seed`, `scripts/record_session.rb` (#233) | Before and after GIFs for each phase come from the same seed and keys. |
+| Rendering already sits in one place | `RenderSystem`, `TerminalRenderer`, `MessagePanel` | Splitting into a model and renderers touches three files, not the game. |
+| The player's terminal | kitty, plus macOS `say` | Supports synchronized output, the kitty keyboard protocol, mouse reporting and truecolor. A system voice is built in. |
 
-```
-HP 99/100  Gold 10  Depth 1  Lv 1 (XP 3/10)  Not hungry          Turn 15
-```
+## Proposed Solution
 
-- Gold comes from the player's `CurrencyComponent`.
-- "Depth" replaces "Level:" so it can't be confused with the character level.
-- Each value has a word label, so it reads the same without colour.
-- HP turns yellow at 50% and red at 25%, and gains a text cue at the same thresholds: `HP 20/100 (low)`.
-- Rows, columns and algorithm move behind `--dev-mode`. The seed moves to the top line, next to the title.
+### Principles
 
-### Part 2: message log
+A screen is done when it follows these. Each comes from a current standard.
 
-```
-Messages
-  You picked up 10 gold (10 total).
-  You slay the orc!
-> You bump into an orc.
-> The orc hits you for 1.
-```
+1. **One fact, one place.** Gold, depth and HP live on the status line and are never worked out from old messages (COGA 4.7.5).
+2. **Never colour alone.** Every coloured thing also has a word or symbol: `(low)`, `(equipped)`, `!` (XAG 103, APX "Distinguish this from that", WCAG 1.4.1).
+3. **Every screen says where you are, what it asks and which keys answer** (XAG 114, COGA 4.4.9).
+4. **Back always works, and the same keys do the same thing everywhere** (XAG 112, COGA 4.5.2).
+5. **State the result of every action** in a short sentence: "Equipped the short sword." (COGA 4.8.3, XAG 106).
+6. **Log events, not motion.** Fewer, better messages (COGA 4.6.1 limit interruptions, 4.6.3 avoid too much content).
+7. **Plain language.** Sentence case, the result first, about 15 words on average and never more than 25 (XAG 101, COGA 4.4).
+8. **Plain text first.** Every presentation reads correctly with colour off. Colour, speech and the mouse are added on top.
 
-- **Oldest at the top, newest at the bottom**, next to the menu and the prompt. Brogue puts the newest line nearest the map instead. Here the menu and prompt sit under the log, so newest-last keeps the latest event next to the question being asked.
-- **This turn's messages start with `>`**. Older ones start with two spaces. Crawl (`show_newturn_mark`) and Cogmind mark a new turn with `_`. `>` is easier to spot and isn't a map glyph here (stairs are `%`). Brogue dims older lines; we may dim too, but the marker carries the meaning.
-- **Repeats collapse**: "A monster appears! (x2)", the format Brogue uses. Crawl does the same by default (`msg_condense_repeats`).
-- **Importance has a text cue as well as a colour**: `!` danger, `+` good news. Colour is red and green, and never the only signal.
-- **Message history screen on `Ctrl-P`** (the NetHack and Angband key), with `p` as an easy alias: the full log, newest at the bottom, scrolled with `j`/`k` or the arrow keys, closed with Esc. History grows from 20 to 100 messages.
-- **One message per event.** A kill says "You slay the orc!" once.
-- **Text fixes**: "an orc" (article chosen by the locale), full stops, lower-case monster names in sentences.
+### Part 1: the interface model
 
-### Part 3: menus
-
-A menu becomes a value of its own, separate from messages:
+Systems stop printing. They update a small model that every presentation reads:
 
 ```ruby
-Menu = Struct.new(:title, :prompt, :options, :cancel) # cancel: callback or nil
+module Vanilla
+  module UI
+    Status  = Data.define(:hp, :max_hp, :gold, :depth, :level, :xp, :xp_next, :hunger, :turn)
+    Line    = Data.define(:text, :tag, :turn, :count)      # tag: :combat, :item, :danger, :good ...
+    Option  = Data.define(:key, :label, :detail, :action)
+    Menu    = Data.define(:title, :options, :focus, :keys, :cancel) # keys: :numbers or :letters
+    Screen  = Data.define(:status, :lines, :menu, :view)  # view: :map, :inventory, :history, :help
+  end
+end
 ```
 
-`MessageSystem` holds at most one open menu (`@open_menu`). The log only holds messages. Opening a menu replaces the old one, so no stale options can survive (#208).
+- **`MenuStack`** holds the open menus. Item actions sit above the inventory, and Back pops one level. Opening a new menu replaces its level, so stale options can't survive (fixes #208).
+- **UI state only.** Like `MessageLog` today, this is never saved and never read by game systems. The AGENTS.md rule on state in systems is about game state.
+- **New events:** `menu_opened`, `menu_focus_moved`, `menu_option_chosen` and `menu_closed`. The log and tapes then show what the player chose, and the speech sink knows when to talk.
+- **Size:** `message_system.rb` drops from 733 lines to message handling only. Menu code moves to `lib/vanilla/ui/`.
 
-Rendering puts the menu in its own box under the log:
+### Part 2: the visual presentation
+
+Same seed and map, 57 columns wide, which is under the 80 characters XAG 101 suggests.
+
+**Exploring**
 
 ```
-+-- Fight or run? ------------------------------+
-|  1  Attack the orc                            |
-|  2  Run away                                  |
-|                                               |
-|  Press 1-2. You can't close this menu.        |
-+-----------------------------------------------+
+Vanilla   Depth 1   Turn 14                 seed 1924...6675
+HP 100/100   Gold 0   Lv 1 (XP 0/10)   Not hungry
+
++---+---+---+---+---+---+---+---+---+---+---+---+---+---+
+|                         @   M                         |
+   ... map ...
++---+---+---+---+---+---+---+---+---+---+---+---+---+---+
+
+  An orc appears!
+> You see stairs down.
+
+move hjkl/arrows   i items   p messages   t status   ? help
 ```
 
-Rules for every menu:
+- **Status line:** one label word per value. HP adds `(low)` at 50% or below and `(critical)` at 25% or below.
+- **Messages:** the last 5, oldest at the top so the newest sits next to the prompt. This turn's lines start with `>`.
+- **Hint line:** always the bottom line, and it lists only the keys that work on this screen (XAG 114).
 
-| Key | Does |
-|---|---|
-| `1`–`9` or `a`–`t` | The option with that key |
-| `j`/`k`, Up/Down | Move the highlight |
-| Enter | Choose the highlighted option |
-| Esc | Cancel, if the menu allows it. Otherwise the prompt line says why not |
-| `q` | Quit the game, as now (#146) |
+**Bump into a monster**
 
-- The highlighted option is marked with `>` as well as reverse video, so it shows without colour.
-- The title asks the question. The prompt names the keys.
-- Menus that must be answered (combat, loot) say so on the prompt line, in place of a missing `[m] Close Menu`.
-- Loot menus say what dropped: "The orc dropped 10 gold and a dagger. Pick up?"
+```
+  An orc appears!
+> You bump into an orc.
 
-### Part 4: inventory
++-- Fight the orc? -------------------------------------+
+| > 1  Attack                                           |
+|   2  Run away                                         |
++-------------------------------------------------------+
+1-2 or up/down + enter   (you must choose)
+```
 
-- **`i` opens the inventory from the map.** `m` stays as the general menu.
-- **Letters `a`–`t`** cover all 20 slots, as NetHack and Angband do. Numbers stay free for actions, so `1`/`2` never mean two things on one screen.
-- The title shows the count: `Inventory (8/20)`.
-- Each line shows the stack and the equipped state in words: `c  Healing Potion x3`, `a  Short Sword (wielded)`.
-- Choosing an item opens its action menu, with one line of detail: `Short Sword: damage +2. Not equipped.`
-- Stacking matches on the item's name, so different potions stay separate. `add` tries to stack before checking `full?`.
+- **Focus:** the focused option shows `>` and reverse video. Up and Down move the focus and wrap from last to first (XAG 112).
+- **No Esc:** the hint line says so, instead of quietly hiding a close option.
 
-### Part 5: screen readers (later, behind a flag)
+**The kill, with loot**
 
-Console screen readers read either the whole screen or whatever is under the cursor, so where the cursor ends up decides what gets spoken. We have no source on how a full `clear` and reprint each turn behaves; it is likely poor. Crawl's options guide has a "Recommended Options for Blind Players" section: no view delays, messages in a fixed place, condensing off. A `--screen-reader` flag could skip `clear`, skip the map, and print only new messages, the status line and the open menu, as plain text, with repeat collapsing off. This needs testing with a real screen reader user before it ships. This proposal leaves it as future work but keeps it possible: every part above produces plain text first, with colour added on top.
+```
+> You hit the orc for 5. You slay the orc!
+> You pick up 10 gold. You have 10 gold.
 
-## Colour rules
++-- The orc dropped a dagger ---------------------------+
+| > 1  Pick it up                                       |
+|   2  Leave it                                         |
++-------------------------------------------------------+
+1-2 or up/down + enter   esc leave it
+```
 
-- Colour never carries meaning alone (WCAG 1.4.1, and the Game Accessibility Guidelines' basic item on fixed colour). Every coloured thing has a text cue. WCAG is written for the web; we use it as a guide here.
-- `NO_COLOR` set and not empty turns colour off (no-color.org). So does `--no-color`.
-- Bright foreground colours on the terminal's own background, no background fills except the menu highlight.
-- Red and green are never the only difference between two states.
+- Gold goes straight into the purse, so there is no menu for it.
+- The loot menu opens only when items drop, and its title names them (COGA 4.8.3).
 
-## Phasing
+**Inventory (`i`), full screen with sections**
 
-Each phase ships on its own, test-first, with the tapes re-recorded where text changes.
+```
+Vanilla   Depth 1   Turn 15                 seed 1924...6675
+HP 99/100   Gold 10   Lv 1 (XP 3/10)   Not hungry
+
+Inventory 8/20      < All | Weapons | Armour | Potions | Scrolls >
+
+ > a  Short Sword            (wielded)
+   b  Leather Armor          (worn)
+   c  Healing Potion  x3
+   d  Strength Potion
+   e  Dagger
+   f  Helmet
+   g  Scroll of Identify
+   h  Short Sword
+
+a-t choose   up/down move   left/right section   / search   esc back
+```
+
+- **Full screen:** 20 items don't fit under a 17-row map. The status lines stay visible.
+- **Letters `a`–`t`** cover all 20 slots. Arrows move the focus. `j` and `k` are item letters here, so only the arrows move it.
+- **Sections:** Left and Right switch between them, as in Dawncaster's accessible mode.
+- **Search:** `/` filters by name. XAG 112 asks for a second way to find things in large lists, and Caves of Qud added a search bar to its screens in 2024.
+- **Equipped items:** `(wielded)` and `(worn)` in words.
+
+**Item actions**
+
+```
+Short Sword   (wielded)
+Damage +2. One-handed.
+
+ > 1  Unequip
+   2  Drop
+
+1-2 or up/down + enter   esc back to inventory
+```
+
+- **Numbers for actions, letters for items.** A screen never mixes the two.
+- **Confirmation:** after an action, the result shows in the log: "Unequipped the short sword."
+
+**Message history (`p` or `Ctrl-P`)**
+
+```
+Messages   turns 1-15, newest at the bottom          / search
+
+  Turn 3   An orc appears! (x2)
+  Turn 11  You bump into an orc.
+  Turn 12  The orc hits you for 1.
+  Turn 14  You hit the orc for 5. You slay the orc!
+  Turn 14  You pick up 10 gold. You have 10 gold.
+
+up/down scroll   pgup/pgdn page   / search   esc back
+```
+
+- **100 messages kept**, each line with its turn number.
+- **Search** works the same as in the inventory.
+
+**Status summary (`t`)** prints the whole situation as one message (Dawncaster's turn summary, COGA 4.7.5):
+
+> HP 99 of 100. Gold 10. Depth 1. Not hungry. 1 monster in view: orc, 2 east. Stairs not found yet.
+
+The "in view" part reuses field of view and is the seed of look mode (#194).
+
+**Help (`?`)** is a full-screen list of every key, built from the same key table `InputHandler` reads, so it can't drift.
+
+**Mouse.** On terminals with SGR mouse reporting, clicking a menu option or inventory line chooses it. The keyboard still does everything (XAG 107: support more than one input method).
+
+### Part 3: the linear presentation (screen reader mode)
+
+Started with `--screen-reader`, `VANILLA_SCREEN_READER=1`, or the Vision preset. It follows Claude Code's screen reader mode (2026) and Cataclysm DDA's screen reader notes:
+
+- **No map and no redraw.** Each turn prints only what changed, as plain lines, with no box drawing and no full-screen `clear`.
+- **Every line has a label:** `turn 14:`, `combat:`, `item:`, `menu:`, `status:`.
+- **Status prints only when a value changes:** `status: HP 99 of 100 (was 100).`
+- **Menus print as a numbered list with a prompt naming the range**, read in XAG 106 order: name, role, value, position.
+
+  ```
+  menu: Fight the orc? 2 options.
+  1 Attack, 1 of 2
+  2 Run away, 2 of 2
+  Choose 1 or 2. You must choose.
+  ```
+- **Lists show only the focused item and its details**, so moving the focus speaks one line (Cataclysm DDA).
+- **The cursor rests at the start of the newest line**, so screen readers speak from there (Cataclysm DDA).
+- **No alternate screen**, so the terminal's own scrollback keeps the whole run readable (Claude Code).
+- **Movement still works.** `t` gives the summary, and look mode (#194) describes cells. Nobody has to read the map.
+
+### Part 4: speech (self-voicing)
+
+Terminal screen readers vary, and a blind player may want speech without configuring one. An optional `SpeechSystem` (priority 5.5, after `MessageSystem`) turns the same lines into speech:
+
+- **Voice:** macOS `say`, `espeak-ng`, or `spd-say` (Speech Dispatcher). The first one found is used. `--speak` turns it on.
+- **Interrupts:** any key press stops speech at once (XAG 106: let players interrupt).
+- **`r` repeats the last line.** Rate is set with `--speech-rate` (XAG 106: repeat, and adjust rate).
+- **Priority:** danger lines (`HP low`, `You are starving`) are spoken before others, and repeated status is spoken at most every 10 seconds (XAG 106).
+- **Earcons:** a short sound for "menu opened" and a different one for "screen changed", as Dawncaster does. These use the terminal bell first, and sound files only if the player turns them on.
+
+### Part 5: presets and settings
+
+On first launch, one screen offers presets. The Last of Us Part II and God of War Ragnarök do this, and XAG 112 recommends offering accessibility settings before play starts:
+
+```
+How do you want to play?  You can change this later with o.
+
+ > 1  Standard      map, colour, hint line
+   2  Vision        screen reader mode, speech on
+   3  Low vision    high-contrast theme, larger spacing, no dimming
+   4  Reading       fewer messages, plain words, pause on danger
+   5  Colour-blind  colour-blind-safe theme, symbols on everything
+```
+
+- **Settings** live in `~/.config/vanilla/settings.yml`: theme, presentation, speech, message verbosity, menu wrap, mouse, and pause on danger.
+- **`o` opens settings** in game. Every setting can be changed there, and changed settings are marked with `*` (God of War Ragnarök marks them in blue).
+- **Pause on danger:** when HP drops below 25% or a new monster appears, the game waits for a key before taking more input. This keeps a held key from walking into trouble (COGA 4.9.1 control when content changes; APX Slow It Down).
+
+### Part 6: colour and themes
+
+| Theme | For | Notes |
+|---|---|---|
+| `standard` | Most players | 16 ANSI colours, follows the terminal palette |
+| `high-contrast` | Low vision | Truecolor. White, yellow and cyan on black, at least 7:1 |
+| `colour-blind` | Colour-blind players | Okabe-Ito palette, with symbols as well as colour |
+| `mono` | `NO_COLOR`, `--no-color`, dumb terminals | No colour. Bold and reverse only |
+
+- **Contrast is tested.** A spec computes the WCAG 2 contrast ratio of every truecolor pair against black and white backgrounds, and fails under 4.5:1 (WCAG 1.4.3; XAG 102). APCA isn't settled in the WCAG 3 drafts as of 2026, so WCAG 2 is the ratio we can enforce.
+- **Truecolor** is used only when `COLORTERM` is `truecolor` or `24bit`. Otherwise 16 colours.
+- **Dimming:** older messages may be dimmed, but the `>` marker carries the meaning. The Low vision preset turns dimming off.
+
+### Part 7: terminal technology
+
+| Feature | Use | Fallback |
+|---|---|---|
+| Synchronized output (DEC mode 2026) | Wrap each frame so it appears at once, with no flicker | Detected with DECRQM. Terminals without it ignore the codes |
+| Alternate screen | Visual mode leaves the shell's scrollback untouched | Off in screen reader mode |
+| Kitty keyboard protocol (flag 1) | A lone Esc arrives as Esc, so the 50 ms timeout in `KeyboardHandler` goes away | Detected with `CSI ? u`. Otherwise today's escape parsing |
+| SGR mouse (mode 1006) | Click options and items | Off unless the terminal answers |
+| Terminal bell | "You must choose" in screen reader mode, and earcons | Silent if the terminal mutes it |
+| Diffed redraw | Rewrite only changed rows, not `clear` and reprint | Full redraw |
+
+All of these are escape sequences written from Ruby, so no new gems are needed.
+
+### Part 8: words
+
+Rules for `en.yml`, each checked by a spec where it can be:
+
+| Rule | Example | Check |
+|---|---|---|
+| The result first, in sentence case, ending with `.` or `!` | "You slay the orc!" | spec |
+| Average 15 words or fewer, never over 25 | | spec over `en.yml` |
+| Articles from the locale: "an orc", "a goblin" | | spec |
+| Numbers that matter are stated | "The orc hits you for 3." | review |
+| One message per event | no "The monster is no more." | spec on the event-to-message map |
+| Repeats in a row collapse | "An orc appears! (x2)" | spec |
+| Movement isn't logged (it stays in the dev log) | | spec |
+| Danger starts `!`, good news `+`, also in speech priority | "! You are starving." | spec |
+
+### Key map
+
+| Where | Keys | Does |
+|---|---|---|
+| Map | `h` `j` `k` `l`, arrows | Move, or bump |
+| Map | `.` `z` | Rest |
+| Map | `i` (`m` also works) | Inventory |
+| Map | `p`, `Ctrl-P` | Message history |
+| Map | `t` | Status summary |
+| Map | `o` | Settings |
+| Map | `?` | Help |
+| Map, speech on | `r` | Repeat the last line |
+| Any | `q`, `Ctrl-C` | Quit |
+| Numbered menu | `1`–`9`, and `j`/`k` or arrows to move focus | Choose |
+| Lettered list | `a`–`t`, arrows to move focus, Left/Right for sections, `/` to search | Choose |
+| Any menu | Enter | Choose the focused option |
+| Any menu | Esc | Back. The hint line says when you must choose instead |
+
+One Ruby constant holds this table. `InputHandler`, the hint line, help, and speech all read it.
+
+### Testing
+
+- **Screen snapshots.** `game.screen` renders the model to plain text in the headless harness. Each mockup in this proposal becomes a spec compared against a file in `spec/fixtures/screens/`. Changing a screen means re-recording it on purpose, the same discipline as the tapes.
+- **Linear snapshots.** Each run of keys also has a checked-in transcript of the linear presentation.
+- **Monochrome rule.** A spec renders every state with colour on, strips the ANSI codes, and checks the result equals the `mono` render.
+- **Contrast.** The WCAG 2 ratio spec over every theme.
+- **One key, one meaning.** A spec walks every reachable menu and asserts no two options share a key.
+- **Back works.** In every menu, Esc goes back or the hint line says "you must choose".
+- **Hint line matches the key table.** Every key the hint line names works on that screen.
+- **Words.** The `en.yml` rules above.
+- **Evidence.** Each phase's PR has before and after GIFs and logs from `scripts/record_session.rb` (#233).
+- **People.** Before Parts 3 and 4 ship, one or more screen reader users play a run and their notes go in the PR. VoiceOver on macOS is the first target. Orca on Linux is the second.
+
+### Phasing
 
 | Phase | Work | Size |
 |---|---|---|
-| 1 | Status line with gold and "Depth". Dev info behind `--dev-mode`. Loot menu names what dropped. Pickup message gives the gold total. | S |
-| 2 | Text fixes: "an orc", one kill message, full stops. Stacking by name, stack before `full?`. | S |
-| 3 | Message order oldest-first, `>` marker for this turn, repeat collapsing. | S |
-| 4 | `Menu` value, one open menu, own box, title and prompt, Esc to cancel. Closes #208. | M |
-| 5 | Arrow keys, `j`/`k` and Enter in menus. | S |
-| 6 | Inventory on `i`, letters `a`–`t`, counts and details. | M |
-| 7 | History screen on `Ctrl-P` / `p`, history of 100. | S |
-| 8 | Colour with text cues, `NO_COLOR`, `--no-color`. | S |
+| 1 | Status lines (gold, "Depth", labels, `(low)`), dev info behind `--dev-mode`. Words: no movement messages, articles, one kill line, results stated. Fix #231. | S |
+| 2 | Synchronized output and diffed redraw, ending the flicker. Message order, `>` marker, collapse, hint line. | S |
+| 3 | `UI` model, `MenuStack`, menu events. Combat and loot menus move over, with focus, wrap and Esc. Gold goes straight into the purse. Closes #208. | M |
+| 4 | Inventory, item actions, history and help as full screens, with letters, sections and search. | M |
+| 5 | Kitty keyboard protocol and SGR mouse, both detected. | S |
+| 6 | Themes, `NO_COLOR`, contrast spec. | S |
+| 7 | Settings file, `o` screen, first-run presets, pause on danger. | M |
+| 8 | Linear presentation (`--screen-reader`), `t` summary. Test with screen reader users. | M |
+| 9 | Speech sink and earcons. Test with screen reader users. | S |
 
-Phases 1–3 need no new structure and fix what the play session hit. Phase 4 is the core change and unblocks 5 and 6.
+Phases 1–2 fix what the play session hit and need no new structure. Phase 3 is the core change. Phases 8–9 ship only after testing with screen reader users.
 
-## Behaviour preservation
+## Decisions
 
-- Turn rules don't change. Menus, history and the inventory stay free actions.
-- Specs that read the panel text (headless harness, `MessagePanel` specs) change with each phase. Each PR says which.
-- Tapes record events, not screen text, so only phases that add or change events need a re-record.
+#### D1: One model, several presentations
 
-## Known limitations
+**Decision:** Systems write a UI model. Visual, linear and speech presentations each read it.
 
-- Terminal colours depend on the user's theme. The text cues are what we can promise.
-- Letters `a`–`t` give 20 slots. A bigger bag would need a second page.
-- Phase 4 touches the biggest file in the game (`message_system.rb`, 733 lines). It should move the menu code out into its own class while it's there.
+**Alternatives considered:** Fixing the current panel in place and bolting a screen reader mode on later.
 
-## Future work
+**Why this one:** A bolt-on screen reader mode would re-derive what to say from screen text and drift from the visual one. Claude Code's screen reader mode and Charm's huh accessible mode both swap the presentation and keep the model. It also makes every screen testable as data.
 
-- `--screen-reader` mode (Part 5).
-- Message filtering by category in the history screen.
-- Remappable keys, read from a config file.
+**Date:** 2026-12-31
+
+#### D2: Keep the Fight/Run menu
+
+**Decision:** Bumping a hostile monster still opens Fight or Run, now clearer and with focus and keys.
+
+**Alternatives considered:** Bump to attack with no menu, the classic convention.
+
+**Why this one:** Run Away (#206) and the bump fix (#229) are both new, and fleeing is a real choice with a roll. Bump to attack becomes a setting in Phase 7, so players who find the menu tiring can turn it off.
+
+**Date:** 2026-12-31
+
+#### D3: Escape sequences, no TUI framework
+
+**Decision:** Write the terminal features from Ruby directly.
+
+**Alternatives considered:** `ratatui_ruby` (2025), the tty-toolkit gems.
+
+**Why this one:** The game is the companion code to a book, and every byte it sends should be explainable in a page. None of the frameworks we looked at offers a screen reader mode, so a framework would add a dependency without solving the hard part.
+
+**Date:** 2026-12-31
+
+#### D4: Gold is picked up automatically
+
+**Decision:** Gold goes into the purse on a kill, with a message giving the new total. Items still ask.
+
+**Alternatives considered:** Keep asking.
+
+**Why this one:** Nobody refuses gold. The question costs a key press and an interruption on every kill (COGA 4.6.1).
+
+**Date:** 2026-12-31
+
+#### D5: Newest message at the bottom
+
+**Decision:** Messages run oldest to newest, top to bottom, with `>` on this turn's lines.
+
+**Alternatives considered:** Newest at the top, as now.
+
+**Why this one:** The newest line then sits next to the menu and the hint line, where the eye already is. It also matches the linear presentation, where new lines appear at the bottom.
+
+**Date:** 2026-12-31
+
+## Open Questions
+
+Each has a working answer so the work isn't blocked.
+
+- **Who tests Parts 3 and 4?** Working answer: ask in the AudioGames.net forum and the r/blind community, and credit testers in the PR.
+- **How big a dependency is speech on Linux?** Working answer: `spd-say` if present, otherwise `espeak-ng`, otherwise speech stays off with a message saying why.
+- **Should presets ship before the linear mode exists?** Working answer: ship Standard, Low vision and Colour-blind in Phase 7, and add Vision with Phase 8.
 
 ## References
 
-Game conventions:
+Standards:
 
-- Dungeon Crawl Stone Soup options guide (`show_newturn_mark`, `msg_condense_repeats`, `menu_arrow_control`, blind-player options): https://raw.githubusercontent.com/crawl/crawl/master/crawl-ref/docs/options_guide.txt
-- NetHack Guidebook (`^P`, `msg_window`, menu keys): https://nethack.org/v367/Guidebook.html
-- NetHack `MSGTYPE`: https://nethackwiki.com/wiki/MSGTYPE
-- Brogue CE message code (`(x%d)` folding, dimming older lines): https://github.com/tmewett/BrogueCE/blob/master/src/brogue/IO.c
-- Angband commands (`^P`, letter inventory): https://angband.readthedocs.io/en/latest/command.html
-- r/roguelikedev FAQ Friday #30, message logs (Cogmind turn marker): https://www.reddit.com/r/roguelikedev/comments/4236j9/faq_friday_30_message_logs/
-- RogueBasin, user interface features: https://www.roguebasin.com/index.php/User_interface_features
-
-Accessibility:
-
-- Game Accessibility Guidelines, full list: https://gameaccessibilityguidelines.com/full-list/
-  - No essential information by colour alone: https://gameaccessibilityguidelines.com/ensure-no-essential-information-is-conveyed-by-a-fixed-colour-alone/
-  - Simple clear text formatting: https://gameaccessibilityguidelines.com/use-simple-clear-text-formatting/
-  - Progress through text at your own pace: https://gameaccessibilityguidelines.com/allow-players-to-progress-through-text-prompts-at-their-own-pace/
-  - Replay narrative and instructions (message history): https://gameaccessibilityguidelines.com/allow-all-narrative-and-instructions-to-be-replayed/
-  - Screen reader support including menus: https://gameaccessibilityguidelines.com/ensure-screenreader-support-including-menus-installers/
+- Xbox Accessibility Guidelines v3.2 (2023): https://learn.microsoft.com/en-us/gaming/accessibility/guidelines
+  - 101 Text display: https://learn.microsoft.com/en-us/gaming/accessibility/xbox-accessibility-guidelines/101
+  - 106 Screen narration: https://learn.microsoft.com/en-us/gaming/accessibility/xbox-accessibility-guidelines/106
+  - 112 UI navigation: https://learn.microsoft.com/en-us/gaming/accessibility/xbox-accessibility-guidelines/112
+- W3C, Making Content Usable for People with Cognitive and Learning Disabilities (COGA, 2021): https://www.w3.org/TR/coga-usable/
+- AbleGamers, Accessible Player Experiences patterns: https://accessible.games/accessible-player-experiences/access-patterns/
+- Game Accessibility Guidelines: https://gameaccessibilityguidelines.com/full-list/
 - WCAG 2.2, 1.4.1 Use of Color: https://www.w3.org/WAI/WCAG22/Understanding/use-of-color.html
 - WCAG 2.2, 1.4.3 Contrast (Minimum): https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html
+- WCAG 3 contrast status, April 2026 (Adrian Roselli): https://adrianroselli.com/2026/04/wcag3-contrast-as-of-april-2026.html
 - NO_COLOR: https://no-color.org/
-- A blind player on Crawl in a console with espeak: https://lists.gnome.org/archives/orca-list/2021-January/msg00138.html
-- Console screen readers and cursor position: https://discourse.cataclysmdda.org/t/accessible-gaming/15317
+
+Games and tools:
+
+- The Last of Us Part II accessibility (2020): https://www.playstation.com/en-us/games/the-last-of-us-part-ii/accessibility/
+- God of War Ragnarök accessibility (2022): https://blog.playstation.com/2022/05/19/god-of-war-ragnarok-accessibility-features-revealed/
+- Forza Motorsport Blind Driving Assists (2023): https://news.xbox.com/en-us/2023/04/27/forza-motorsport-accessibility-features-blind-driving/
+- Caves of Qud, Spring Molting UI update (2024): https://freeholdgames.itch.io/cavesofqud/devlog/744713/the-spring-molting-update-is-now-live
+- Dawncaster review, AccessWorld (2026): https://afb.org/aw/spring2026/dawncaster-review
+- Cataclysm DDA, user interface and accessibility: https://docs.cataclysmdda.org/USER_INTERFACE_AND_ACCESSIBILITY.html
+- Claude Code accessibility and screen reader mode (2026): https://code.claude.com/docs/en/accessibility
+- Charm huh accessible mode: https://pkg.go.dev/github.com/charmbracelet/huh
+- "The text mode lie" (2026, opinion): https://xogium.me/the-text-mode-lie-why-modern-tuis-are-a-nightmare-for-accessibility
+
+Terminal:
+
+- Synchronized output, DEC mode 2026: https://github.com/contour-terminal/vt-extensions/blob/master/synchronized-output.md
+- Kitty keyboard protocol: https://sw.kovidgoyal.net/kitty/keyboard-protocol/
+- Xterm control sequences (SGR mouse 1006): https://invisible-island.net/xterm/ctlseqs/ctlseqs.html
+- Terminal colour standards (`COLORTERM`): https://github.com/kurahaupo/termstandard-colors
+
+Colour:
+
+- Okabe-Ito and other colour-blind-safe palettes: https://davidmathlogic.com/colorblind
