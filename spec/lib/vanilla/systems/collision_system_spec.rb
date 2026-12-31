@@ -91,6 +91,20 @@ RSpec.describe Vanilla::Systems::CollisionSystem do
         })
       end
 
+      # The player stepped onto the stairs at [2, 2], then the level changed
+      # and moved the player to [0, 0] before the move event was processed.
+      # A monster spawned at [2, 2] on the new level must not collide.
+      it 'ignores a move event the entity has since left' do
+        player.get_component(:position).set_position(0, 0)
+
+        system.handle_event(:entity_moved, {
+          entity_id: player.id,
+          new_position: { row: 2, column: 2 }
+        })
+
+        expect(world).not_to have_received(:emit_event).with(:entities_collided, anything)
+      end
+
       it 'uses position from entity if new_position not in data' do
         allow(world).to receive(:query_entities).with([:position]).and_return([player, monster])
         expect(world).to receive(:emit_event).with(:entities_collided, anything)
@@ -122,6 +136,7 @@ RSpec.describe Vanilla::Systems::CollisionSystem do
       before do
         allow(world).to receive(:get_entity).with(player.id).and_return(player)
         allow(world).to receive(:query_entities).with([:position]).and_return([player, stairs])
+        player.get_component(:position).set_position(3, 3)
       end
 
       it 'emits level_transition_requested event' do
