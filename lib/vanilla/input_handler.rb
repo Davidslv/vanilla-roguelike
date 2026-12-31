@@ -10,6 +10,7 @@ require_relative 'commands/attack_command'
 require_relative 'commands/run_away_command'
 require_relative 'commands/use_item_command'
 require_relative 'commands/drop_item_command'
+require_relative 'commands/equip_item_command'
 require_relative 'commands/toggle_fov_command'
 require_relative 'commands/rest_command'
 # Update Flow:

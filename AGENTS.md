@@ -62,6 +62,7 @@ Systems run each turn in priority order (equal priorities run in the order they 
 | 3 | LootSystem |
 | 3.5 | ItemUseSystem |
 | 3.6 | ItemDropSystem |
+| 3.7 | EquipmentSystem |
 | 4 | MonsterSystem |
 | 4.5 | HungerSystem |
 | 4.6 | ProgressionSystem |

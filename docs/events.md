@@ -147,6 +147,16 @@
 - **Description**: A player used an item
 - **Data**: { entity_id: String, item_id: String }
 
+### ITEM_EQUIPPED
+- **Type**: `item_equipped`
+- **Description**: An entity equipped an item
+- **Data**: { entity_id: String, item_id: String }
+
+### ITEM_UNEQUIPPED
+- **Type**: `item_unequipped`
+- **Description**: An entity took off an equipped item
+- **Data**: { entity_id: String, item_id: String }
+
 ### MONSTER_SPAWNED
 - **Type**: `monster_spawned`
 - **Description**: A monster appeared in the game world

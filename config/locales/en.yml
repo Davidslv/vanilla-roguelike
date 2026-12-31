@@ -70,6 +70,8 @@ en:
       run_away: "Run Away"
       inventory: "Inventory (%{count} items)"
       use: "Use %{item}"
+      equip: "Equip %{item}"
+      unequip: "Unequip %{item}"
       drop: "Drop %{item}"
       back: "Back to inventory"
       pickup_loot: "Pick up loot"
@@ -82,6 +84,9 @@ en:
     item_used: "You used the %{item}."
     cannot_use: "You cannot use the %{item}."
     item_dropped: "You dropped the %{item}."
+    item_equipped: "You equip the %{item}."
+    item_unequipped: "You take off the %{item}."
+    equipped_suffix: "(equipped)"
 
   status:
     poisoned: "You feel poison coursing through your veins!"

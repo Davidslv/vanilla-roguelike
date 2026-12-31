@@ -5,6 +5,7 @@ require_relative '../messages/message'
 require_relative '../messages/death_message'
 require_relative '../messages/message_log'
 require_relative '../messages/message_manager'
+require_relative '../messages/inventory_menu'
 
 module Vanilla
   module Systems
@@ -92,7 +93,7 @@ module Vanilla
             # Process message queue immediately so item actions appear right away
             process_message_queue
             # Don't exit selection mode - we'll show item actions
-          when :use_item, :drop_item
+          when :use_item, :drop_item, :toggle_equip
             handle_item_action_callback(option[:callback], option[:item_id])
             # Process message queue immediately so action result appears right away
             process_message_queue
@@ -338,26 +339,8 @@ module Vanilla
         # Clear previous options
         clear_previous_combat_options
         
-        # Build item options
-        item_options = []
-        inventory.items.each_with_index do |item, index|
-          item_name = item.name || "Item"
-          if item.has_component?(:item)
-            item_comp = item.get_component(:item)
-            item_name = item_comp.name || item_name
-            if item_comp.stackable? && item_comp.stack_size > 1
-              item_name += " (x#{item_comp.stack_size})"
-            end
-          end
-          option_key = (index + 1).to_s
-          item_options << {
-            key: option_key,
-            content: item_name,
-            callback: :select_item,
-            item_id: item.id
-          }
-        end
-        
+        item_options = Vanilla::Messages::InventoryMenu.item_options(inventory.items)
+
         # Add message with item options
         add_message("inventory.items",
           options: item_options,
@@ -378,40 +361,9 @@ module Vanilla
         item = inventory.items.find { |i| i.id == item_id }
         return unless item
         
-        item_name = item.name || "Item"
-        if item.has_component?(:item)
-          item_comp = item.get_component(:item)
-          item_name = item_comp.name || item_name
-        end
-        
-        # Build action options
-        action_options = []
-        
-        # Use option (if consumable)
-        if item.has_component?(:consumable) || item.has_component?(:item)
-          action_options << {
-            key: '1',
-            content: I18n.t("menu.option.use", item: item_name),
-            callback: :use_item,
-            item_id: item.id
-          }
-        end
-        
-        # Drop option
-        action_options << {
-          key: '2',
-          content: I18n.t("menu.option.drop", item: item_name),
-          callback: :drop_item,
-          item_id: item.id
-        }
-        
-        # Back option
-        action_options << {
-          key: 'b',
-          content: I18n.t("menu.option.back"),
-          callback: :show_inventory
-        }
-        
+        item_name = Vanilla::Messages::InventoryMenu.name(item)
+        action_options = Vanilla::Messages::InventoryMenu.action_options(item)
+
         # Clear previous options and add item actions
         clear_previous_combat_options
         clear_inventory_options
@@ -440,7 +392,18 @@ module Vanilla
           handle_use_item(player, item)
         when :drop_item
           handle_drop_item(player, item)
+        when :toggle_equip
+          handle_toggle_equip(player, item)
         end
+      end
+
+      # Equip or unequip an item (#180): EquipItemCommand does the work and ends the turn.
+      def handle_toggle_equip(player, item)
+        return unless Vanilla::Commands::EquipItemCommand.new(player, item).execute(@world)
+
+        key = Vanilla::Messages::InventoryMenu.equipped?(item) ? "inventory.item_equipped" : "inventory.item_unequipped"
+        add_message(key, metadata: { item: item_label(item) }, importance: :normal, category: :system)
+        close_item_menu
       end
       
       # Use an item (#164): UseItemCommand does the work and ends the turn.

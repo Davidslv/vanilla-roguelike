@@ -170,6 +170,16 @@ module Vanilla
           "A player used an item",
           "{ entity_id: String, item_id: String }"
         ),
+        item_equipped: Event.new(
+          "item_equipped",
+          "An entity equipped an item",
+          "{ entity_id: String, item_id: String }"
+        ),
+        item_unequipped: Event.new(
+          "item_unequipped",
+          "An entity took off an equipped item",
+          "{ entity_id: String, item_id: String }"
+        ),
 
         # Monster events
         monster_spawned: Event.new(
