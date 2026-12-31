@@ -106,6 +106,28 @@ RSpec.describe Vanilla::Renderers::TerminalRenderer do
     end
   end
 
+  # The map's outer wall is always drawn, explored or not. Before #238 the
+  # message box's top border hid the missing bottom edge.
+  describe 'the map border with field of view on' do
+    let(:nothing_seen) do
+      instance_double(Vanilla::Components::VisibilityComponent, tile_visible?: false, tile_explored?: false)
+    end
+
+    def map_rows
+      renderer.draw_grid(grid, 'BinaryTree', visibility: nothing_seen)
+      renderer.frame.drop_while { |line| !line.start_with?('+---') }
+    end
+
+    it 'draws the bottom edge under unexplored cells' do
+      expect(map_rows.last).to eq('+---+---+---+')
+    end
+
+    it 'draws the left and right edges on every cell row' do
+      cell_rows = map_rows[1..].each_slice(2).map(&:first)
+      expect(cell_rows).to all(start_with('|').and(end_with('|')))
+    end
+  end
+
   describe 'before game info is set' do
     it 'shows only the title and an empty player line' do
       expect(hud_lines.first(2)).to eq(['Vanilla', ''])

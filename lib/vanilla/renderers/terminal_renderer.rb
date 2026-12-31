@@ -98,9 +98,9 @@ module Vanilla
                 row_cells += col == grid.columns - 1 ? "|" : (cell.linked?(cell.east) ? " " : "|")
                 row_walls += cell.linked?(cell.south) ? "   +" : "---+"
               else
-                # Unexplored walls
+                # Unexplored walls stay hidden, except the map's outer edge
                 row_cells += col == grid.columns - 1 ? "|" : " "
-                row_walls += "   +"
+                row_walls += row == grid.rows - 1 ? "---+" : "   +"
               end
             else
               # FOV disabled - render normally
