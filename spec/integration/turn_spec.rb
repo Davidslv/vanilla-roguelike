@@ -44,6 +44,71 @@ RSpec.describe 'Turns', type: :integration do
     clear_monsters
   end
 
+  def stage_hunting_monster
+    grid = game.grid
+    grid[0, 0].link(cell: grid[0, 1], bidirectional: true)
+    grid[0, 1].link(cell: grid[0, 2], bidirectional: true)
+    grid[0, 1].tile = Vanilla::Support::TileType::EMPTY
+    goblin = Vanilla::EntityFactory.create_monster('goblin', 0, 2, 20, 1)
+    game.world.add_entity(goblin)
+    game.current_level.add_entity(goblin)
+    goblin
+  end
+
+  def monster_moves(monster)
+    game.events(:entity_moved).select { |event| event.data[:entity_id] == monster.id }
+  end
+
+  it 'does not move a visible monster on free actions' do
+    goblin = stage_hunting_monster
+
+    %w[k f x m m].each { |key| game.press(key) }
+
+    expect(game.turn).to eq(0)
+    expect(monster_moves(goblin).size).to eq(0)
+    expect(goblin.get_component(:position).column).to eq(2)
+  end
+
+  it 'moves a hunting monster once per rest turn and collides immediately' do
+    goblin = stage_hunting_monster
+    game.press('.')
+
+    expect(game.turn).to eq(1)
+    expect(goblin.get_component(:position).column).to eq(1)
+    expect(monster_moves(goblin).size).to eq(1)
+    game.press('x')
+    expect(monster_moves(goblin).size).to eq(1)
+
+    game.press('z')
+    expect(game.turn).to eq(2)
+    expect(monster_moves(goblin).size).to eq(2)
+    expect(goblin.get_component(:position).column).to eq(0)
+    expect(game.selection_mode?).to be(true)
+  end
+
+  it 'hunts toward the player after the player has moved' do
+    goblin = stage_hunting_monster
+    game.press('l')
+
+    expect(game.turn).to eq(1)
+    expect(game.player_position).to eq([0, 1])
+    expect(goblin.get_component(:position).column).to eq(1)
+    expect(monster_moves(goblin).size).to eq(1)
+    expect(game.selection_mode?).to be(true)
+  end
+
+  it 'does not swap cells with a monster when the player walks into it' do
+    goblin = stage_hunting_monster
+    game.press('.')
+    game.press('l')
+
+    expect(game.turn).to eq(2)
+    expect(game.player_position).to eq([0, 1])
+    expect(goblin.get_component(:position).column).to eq(1)
+    expect(monster_moves(goblin).size).to eq(1)
+    expect(game.selection_mode?).to be(true)
+  end
+
   it 'ends one turn per step' do
     game.press(keys.fetch(open_direction))
 

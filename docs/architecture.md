@@ -178,7 +178,7 @@ Systems contain the logic that operates on entities with specific component comb
 | 1 | InputSystem | Blocks on one keypress, turns it into a command |
 | 2 | MovementSystem | Moves entities |
 | 2.5 | FOVSystem | Recomputes what the player can see |
-| 2.6 | MonsterAISystem | Monsters pursue visible hostiles |
+| 2.6 | MonsterAISystem | Pursues visible hostiles on turn_ended, not every frame |
 | 3 | CombatSystem | Resolves attacks and deaths |
 | 3 | CollisionSystem | Detects entities sharing a cell |
 | 3 | LootSystem | Drops loot from dead monsters |
@@ -250,12 +250,12 @@ Each frame, systems are updated in priority order:
 flowchart TD
     A[World#update called] --> B[System Priority 0: MazeSystem]
     B --> C[System Priority 1: InputSystem]
-    C --> D[System Priority 2-2.6: Movement, FOV, MonsterAI]
+    C --> D[System Priority 2-2.6: Movement, FOV]
     D --> E[System Priority 3: Combat, Collision, Loot]
     E --> F[System Priority 4-5: Monster, Message]
     F --> G[System Priority 10: RenderSystem]
     G --> H[Process Commands Queue]
-    H --> I[Process Events Queue]
+    H --> I[Process Events Queue, including MonsterAI on turn_ended]
     I --> J[Frame Complete]
 
     style B fill:#e1f5ff

@@ -14,15 +14,38 @@ module Vanilla
     # onto the player's cell, the existing collision -> MessageSystem flow raises
     # the Fight/Run menu (see #player_monster_pair there).
     #
-    # Priority 2.6: after FOVSystem (2.5) so sight lines are fresh, and before
-    # CollisionSystem (3) so a monster reaching the player is detected the same
-    # turn.
+    # Hunt on turn_ended, after the player command has executed. Refresh FOV
+    # first; movement events from pursuit are drained by the same event loop,
+    # so collisions are still detected in the same turn.
     #
     # Scope (Phase 2, Proposal 011): monsters target the PLAYER only. Targeting
     # is gated by Vanilla::Factions.hostile?, so extending to arbitrary hostile
     # factions (monster infighting, allied NPCs) is a later, small change.
     class MonsterAISystem < System
-      def update(_delta_time = nil)
+      def initialize(world)
+        super
+        @world.subscribe(:turn_ended, self)
+      end
+
+      def update(_delta_time = nil); end
+
+      def handle_event(event_type, _data)
+        return unless event_type == :turn_ended
+        return if @world.game_over?
+
+        # Player commands execute after the frame's ordinary FOV update.
+        refresh_visibility
+        hunt
+      end
+
+      private
+
+      def refresh_visibility
+        fov = @world.systems.find { |system, _priority| system.is_a?(Vanilla::Systems::FOVSystem) }&.first
+        fov&.update(nil)
+      end
+
+      def hunt
         target = @world.find_entity_by_tag(:player)
         return unless target
 
@@ -42,8 +65,6 @@ module Vanilla
           step_toward(monster, grid, distances)
         end
       end
-
-      private
 
       # Living, hunt-capable monsters (have position, movement, sight and faction).
       # @return [Array<Entity>]

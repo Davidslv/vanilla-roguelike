@@ -9,12 +9,13 @@ module Vanilla
     class FOVSystem < System
       def initialize(world, grid = nil)
         super(world)
+        @fixed_grid = grid
         @grid = grid
       end
 
       def update(delta_time)
         # Get grid from world's current level (dynamically)
-        @grid ||= @world.current_level&.grid
+        @grid = @fixed_grid || @world.current_level&.grid
         return unless @grid # Skip if no grid available yet
 
         entities_with(:visibility, :position).each do |entity|

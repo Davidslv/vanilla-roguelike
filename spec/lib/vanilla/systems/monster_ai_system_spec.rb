@@ -45,15 +45,24 @@ RSpec.describe Vanilla::Systems::MonsterAISystem do
 
   before do
     allow(world).to receive(:find_entity_by_tag).with(:player).and_return(player_present ? player : nil)
-    allow(world).to receive_messages(grid: grid, query_entities: [monster], systems: [[movement_system, 2]])
+    allow(world).to receive(:subscribe)
+    allow(world).to receive_messages(grid: grid, query_entities: [monster], systems: [[movement_system, 2]], game_over?: false)
+    allow(movement_system).to receive(:is_a?).and_return(false)
     allow(movement_system).to receive(:is_a?).with(Vanilla::Systems::MovementSystem).and_return(true)
     allow(movement_system).to receive(:move)
   end
 
-  describe '#update' do
+  describe '#handle_event' do
+    it 'ignores frames and unrelated events' do
+      system.update(nil)
+      system.handle_event(:entity_moved, {})
+
+      expect(movement_system).not_to have_received(:move)
+    end
+
     context 'when a hostile player is visible' do
       it 'steps one cell toward the player' do
-        system.update(nil)
+        system.handle_event(:turn_ended, { turn: 1 })
         # From (0,0) the only lower-distance neighbour is (0,1), which lies east.
         expect(movement_system).to have_received(:move).with(monster, :east)
       end
@@ -63,7 +72,7 @@ RSpec.describe Vanilla::Systems::MonsterAISystem do
       let(:monster_column) { 3 }
 
       it 'steps onto the player\'s cell (which triggers the combat collision)' do
-        system.update(nil)
+        system.handle_event(:turn_ended, { turn: 1 })
         expect(movement_system).to have_received(:move).with(monster, :east)
       end
     end
@@ -72,7 +81,7 @@ RSpec.describe Vanilla::Systems::MonsterAISystem do
       let(:monster_sees) { [] }
 
       it 'does not move' do
-        system.update(nil)
+        system.handle_event(:turn_ended, { turn: 1 })
         expect(movement_system).not_to have_received(:move)
       end
     end
@@ -81,7 +90,7 @@ RSpec.describe Vanilla::Systems::MonsterAISystem do
       let(:monster_hostile) { false }
 
       it 'does not move' do
-        system.update(nil)
+        system.handle_event(:turn_ended, { turn: 1 })
         expect(movement_system).not_to have_received(:move)
       end
     end
@@ -90,7 +99,7 @@ RSpec.describe Vanilla::Systems::MonsterAISystem do
       let(:player_present) { false }
 
       it 'does nothing' do
-        system.update(nil)
+        system.handle_event(:turn_ended, { turn: 1 })
         expect(movement_system).not_to have_received(:move)
       end
     end

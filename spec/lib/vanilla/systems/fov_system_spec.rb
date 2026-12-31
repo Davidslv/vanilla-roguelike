@@ -30,6 +30,26 @@ RSpec.describe Vanilla::Systems::FOVSystem do
       expect(visibility.visible_tiles).not_to be_empty
     end
 
+    it "refreshes a reused system against the current level grid" do
+      first_grid = Vanilla::MapUtils::Grid.new(1, 2)
+      first_grid[0, 0].link(cell: first_grid[0, 1], bidirectional: true)
+      next_grid = Vanilla::MapUtils::Grid.new(1, 1)
+      levels = [first_grid, next_grid].map { |g| instance_double(Vanilla::Level, grid: g) }
+      entity = Vanilla::Entities::Entity.new
+      entity.add_component(Vanilla::Components::VisibilityComponent.new)
+      entity.add_component(Vanilla::Components::PositionComponent.new(row: 0, column: 0))
+      allow(world).to receive(:current_level).and_return(*levels)
+      allow(world).to receive(:query_entities).with([:visibility, :position]).and_return([entity])
+
+      live_system = described_class.new(world)
+      live_system.update(nil)
+      visibility = entity.get_component(:visibility)
+      expect(visibility.tile_visible?(0, 1)).to be(true)
+
+      live_system.update(nil)
+      expect(visibility.tile_visible?(0, 1)).to be(false)
+    end
+
     it "skips entities without visibility component" do
       allow(world).to receive(:query_entities).with([:visibility, :position]).and_return([])
 
