@@ -38,6 +38,8 @@ module Vanilla
           end
           nutrition = player.get_component(:nutrition)
           @renderer.set_player_hunger(status: Vanilla::Hunger.status(nutrition.food_left)) if nutrition
+          experience = player.get_component(:experience)
+          @renderer.set_player_experience(level: experience.level, xp: experience.xp) if experience
         end
       end
 

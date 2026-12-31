@@ -15,6 +15,7 @@ module Vanilla
         @player_health = nil
         @player_max_health = nil
         @player_hunger = nil
+        @player_experience = nil
       end
 
       def set_game_info(seed:, difficulty:)
@@ -30,6 +31,12 @@ module Vanilla
       # @param status [Symbol] from Vanilla::Hunger.status
       def set_player_hunger(status:)
         @player_hunger = status
+      end
+
+      # @param level [Integer] the player's experience level
+      # @param xp [Integer] total XP earned
+      def set_player_experience(level:, xp:)
+        @player_experience = { level: level, xp: xp }
       end
 
       # --- Core Lifecycle Methods ---
@@ -58,6 +65,8 @@ module Vanilla
           health_percent = (@player_health.to_f / @player_max_health * 100).round
           player_info_parts << "HP: #{@player_health}/#{@player_max_health} (#{health_percent}%)"
         end
+
+        player_info_parts << experience_label if @player_experience
 
         if @difficulty
           player_info_parts << "Level: #{@difficulty}"
@@ -143,6 +152,12 @@ module Vanilla
       end
 
       private
+
+      # "Lv 2  XP 14/20": level, total XP and the total needed for the next level.
+      def experience_label
+        level = @player_experience[:level]
+        "Lv #{level}  XP #{@player_experience[:xp]}/#{Vanilla::Progression.xp_for_next_level(level)}"
+      end
 
       # Get dimmed tile character for explored but not visible cells
       # Shows terrain but not entities
