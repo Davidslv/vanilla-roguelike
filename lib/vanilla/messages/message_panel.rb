@@ -4,7 +4,7 @@ module Vanilla
   module Messages
     # The MessagePanel class displays a panel of messages beneath the game map in a roguelike game.
     # It shows recent messages (e.g., "You moved to (3, 5)") and, in selection mode, options for the player
-    # to choose from (e.g., "1) Attack Monster"). The panel supports scrolling to view older messages and
+    # to choose from (e.g., "[1] Attack Monster"). The panel supports scrolling to view older messages and
     # uses a renderer to draw to the screen. It observes the message log for updates, ensuring the display
     # stays current with the game state.
 
@@ -24,6 +24,13 @@ module Vanilla
         exploration: :blue,
         system: :white
       }.freeze
+
+      # Messages that only carry menu options. Their text ("Inventory",
+      # "Inventory Items:") repeats the options, so the panel hides it (#157).
+      OPTION_ONLY_MESSAGES = %w[menu.inventory inventory.items].freeze
+
+      # Option callbacks that mean the inventory menu is open (#157).
+      INVENTORY_CALLBACKS = [:select_item, :use_item, :drop_item].freeze
 
       attr_reader :x, :y, :width, :height, :message_log
 
@@ -58,8 +65,9 @@ module Vanilla
         # Get the current game turn (e.g., 42) to show in the header
         turn = Vanilla.game_turn
 
-        # Create the header text, e.g., "Messages (Turn 42):"
-        header = "Messages (Turn #{turn}):"
+        # Create the header text, e.g., "Messages (Turn 42):", or "[Inventory]"
+        # while the inventory menu is open
+        header = inventory_menu? ? I18n.t('menu.inventory_title') : "Messages (Turn #{turn}):"
 
         # Calculate padding to right-align the header within the adjusted width
         # - 1 for the padding accounting the pipe character to be aligned with the top border.
@@ -73,7 +81,9 @@ module Vanilla
         visible_message_count = @height - (selection_mode ? 3 : 2)
 
         # Get the most recent messages from the log, limited to the visible count
-        messages = @message_log.get_recent(visible_message_count)
+        messages = @message_log.messages
+                               .reject { |msg| OPTION_ONLY_MESSAGES.include?(msg.content.to_s) }
+                               .take(visible_message_count)
 
         # For each message, draw a line with the message text
         messages.each do |msg|
@@ -101,8 +111,8 @@ module Vanilla
           else
             # For each option, draw a line with the option key and content
             @message_log.options.each do |opt|
-              # Format the option, e.g., "1) Attack Monster", truncated to fit
-              text = "#{opt[:key]}) #{opt[:content][0..width_adjusted - 4]}".ljust(width_adjusted)
+              # Format the option, e.g., "[1] Attack Monster", truncated to fit
+              text = "[#{opt[:key]}] #{opt[:content][0..width_adjusted - 5]}".ljust(width_adjusted)
               puts "| #{text}|"
             end
 
@@ -117,7 +127,7 @@ module Vanilla
 
             # Only show "Close Menu" option if NOT a combat collision or loot drop
             unless is_combat_collision || is_loot_drop
-              text = "m) Close Menu".ljust(width_adjusted)
+              text = "[m] #{I18n.t('menu.close')}".ljust(width_adjusted)
               puts "| #{text}|"
             end
           end
@@ -149,6 +159,10 @@ module Vanilla
 
       # --- Private Implementation Details ---
       private
+
+      def inventory_menu?
+        @message_log.options.any? { |opt| INVENTORY_CALLBACKS.include?(opt[:callback]) }
+      end
 
       def render_message_object(renderer, message, y_pos)
         x_offset = 0

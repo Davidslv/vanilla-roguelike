@@ -63,6 +63,17 @@ en:
   
   menu:
     inventory: "Inventory"
+    inventory_title: "[Inventory]"
+    close: "Close Menu"
+    option:
+      attack: "Attack %{enemy}"
+      run_away: "Run Away"
+      inventory: "Inventory (%{count} items)"
+      use: "Use %{item}"
+      drop: "Drop %{item}"
+      back: "Back to inventory"
+      pickup_loot: "Pick up loot"
+      leave_loot: "Leave loot"
   
   inventory:
     empty: "Your inventory is empty."
