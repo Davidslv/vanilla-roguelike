@@ -15,6 +15,7 @@ Not implemented yet.
 | 007 | [Ruby2D integration](007_ruby2d_integration_proposal.md) | Graphical renderer; nothing built |
 | 008 | [Game controller support](008_game_controller_support_proposal.md) | Nothing built |
 | 013 | [Rogue Essentials](013_rogue_essentials_proposal.md) | Equipment, character progression, monster variety. Epic #175 |
+| 014 | [Readable, navigable, accessible interface](014_messages_menus_accessibility_proposal.md) | One UI model with visual, screen reader and speech presentations; menus, inventory, presets. Issue #234 |
 
 ## Implemented
 
