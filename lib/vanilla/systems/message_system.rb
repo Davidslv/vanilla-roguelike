@@ -333,9 +333,11 @@ module Vanilla
           return
         end
         
-        # Clear previous options
+        # Replace any list or item actions already shown, so pressing i again
+        # or going back does not repeat the items
         clear_previous_combat_options
-        
+        clear_inventory_options
+
         item_options = Vanilla::Messages::InventoryMenu.item_options(inventory.items)
 
         # Add message with item options
