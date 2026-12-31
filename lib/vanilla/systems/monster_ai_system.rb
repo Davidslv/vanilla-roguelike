@@ -6,23 +6,36 @@ module Vanilla
   module Systems
     # Drives hostile monsters to hunt the player.
     #
-    # Each turn, every monster that can SEE a hostile target (line of sight via
-    # its VisibilityComponent, refreshed by FOVSystem) takes one step toward that
-    # target along the maze's shortest path. The path is followed by descending a
-    # Dijkstra distance field rooted at the target: the monster moves to the
-    # linked neighbour with the lowest distance-to-target. When a monster steps
-    # onto the player's cell, the existing collision -> MessageSystem flow raises
-    # the Fight/Run menu (see #player_monster_pair there).
+    # Monsters act once per turn, after the player: on turn_ended, which a
+    # player action that takes time emits once it has run. Free actions end no
+    # turn, so monsters stand still for them (#224). Acting every frame, before
+    # the player's move command ran, let a monster and the player swap cells
+    # without a fight (#229).
     #
-    # Priority 2.6: after FOVSystem (2.5) so sight lines are fresh, and before
-    # CollisionSystem (3) so a monster reaching the player is detected the same
-    # turn.
+    # Each monster that can SEE a hostile target (line of sight via its
+    # VisibilityComponent, refreshed by FOVSystem) takes one step toward that
+    # target along the maze's shortest path, descending a Dijkstra distance
+    # field rooted at the target. A step into the player's cell is a bump:
+    # MovementSystem refuses it and emits entities_collided, which raises the
+    # Fight/Run menu (see #player_monster_pair in MessageSystem).
     #
     # Scope (Phase 2, Proposal 011): monsters target the PLAYER only. Targeting
     # is gated by Vanilla::Factions.hostile?, so extending to arbitrary hostile
     # factions (monster infighting, allied NPCs) is a later, small change.
     class MonsterAISystem < System
-      def update(_delta_time = nil)
+      def initialize(world)
+        super
+        @world.subscribe(:turn_ended, self)
+      end
+
+      def handle_event(event_type, _data)
+        act if event_type == :turn_ended
+      end
+
+      private
+
+      # One step for every monster that can see the player.
+      def act
         target = @world.find_entity_by_tag(:player)
         return unless target
 
@@ -42,8 +55,6 @@ module Vanilla
           step_toward(monster, grid, distances)
         end
       end
-
-      private
 
       # Living, hunt-capable monsters (have position, movement, sight and faction).
       # @return [Array<Entity>]

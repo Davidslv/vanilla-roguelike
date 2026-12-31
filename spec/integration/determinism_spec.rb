@@ -68,10 +68,11 @@ RSpec.describe 'Determinism tripwire', type: :integration do
   def derive_script(seed)
     game = HeadlessGame.new(seed: seed)
     game.start
-    direction, goblin_cell = goblin_site(game)
-    route = route_keys(game, goblin_cell)
+    direction, = goblin_site(game)
+    # A bump leaves the player on its own cell (#229), so the route starts there.
+    route = route_keys(game, game.grid[*game.player_position])
     stage_fight(game)
-    keys = [key_for(direction), '1'] # step into the goblin, choose Fight
+    keys = [key_for(direction), '1'] # bump the goblin, choose Fight
     keys.each { |key| game.press(key) }
     while game.selection_mode?
       raise 'combat menus never cleared' if keys.size > 20
@@ -111,7 +112,7 @@ RSpec.describe 'Determinism tripwire', type: :integration do
     raise 'player cell has no linked neighbour'
   end
 
-  # Movement keys from the goblin's cell down to the stairs.
+  # Movement keys from a cell down to the stairs.
   def route_keys(game, from_cell)
     stairs_position = game.world.find_entity_by_tag(:stairs).get_component(:position)
     stairs_cell = game.grid[stairs_position.row, stairs_position.column]
@@ -134,7 +135,7 @@ RSpec.describe 'Determinism tripwire', type: :integration do
         frontier << (path + [neighbour])
       end
     end
-    raise 'no path from the goblin to the stairs'
+    raise 'no path to the stairs'
   end
 
   def key_for(direction)

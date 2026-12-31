@@ -91,11 +91,23 @@ module Vanilla
           # The player stays in the world; the game ends instead (#159).
           @world.player_died(cause: :combat, killer: killer)
         else
-          @world.remove_entity(entity.id)
+          remove_from_map(entity)
         end
         @logger.info("[CombatSystem] Entity #{entity.id} has died")
 
         true
+      end
+
+      # Take a dead monster off the world and the level, and redraw the grid.
+      # The player never stands on a monster's cell (#229), so no later move
+      # would overwrite its tile.
+      def remove_from_map(entity)
+        @world.remove_entity(entity.id)
+        level = @world.current_level
+        return unless level
+
+        level.remove_entity(entity)
+        level.update_grid_with_entities
       end
 
       # A kill worth XP tells ProgressionSystem who earned it (#182). The

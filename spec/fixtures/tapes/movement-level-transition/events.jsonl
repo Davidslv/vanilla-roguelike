@@ -40,9 +40,9 @@
 {"type":"command_issued","data":{"command":"#<Vanilla::Commands::MoveCommand>"}}
 {"type":"entity_moved","data":{"entity_id":"uuid-0","old_position":{"row":5,"column":4},"new_position":{"row":5,"column":5},"direction":"east"}}
 {"type":"turn_ended","data":{"turn":10}}
+{"type":"entity_moved","data":{"entity_id":"uuid-1","old_position":{"row":5,"column":10},"new_position":{"row":5,"column":9},"direction":"west"}}
 {"type":"key_pressed","data":{"key":"l","entity_id":"uuid-0"}}
 {"type":"command_issued","data":{"command":"#<Vanilla::Commands::MoveCommand>"}}
-{"type":"entity_moved","data":{"entity_id":"uuid-1","old_position":{"row":5,"column":10},"new_position":{"row":5,"column":9},"direction":"west"}}
 {"type":"entity_moved","data":{"entity_id":"uuid-0","old_position":{"row":5,"column":5},"new_position":{"row":5,"column":6},"direction":"east"}}
 {"type":"turn_ended","data":{"turn":11}}
 {"type":"monster_spawned","data":{"monster_id":"uuid-3","monster_type":"orc","position":{"row":7,"column":0}}}
