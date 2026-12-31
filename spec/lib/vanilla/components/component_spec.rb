@@ -9,6 +9,62 @@ RSpec.describe Vanilla::Components::Component do
     end
   end
 
+  describe '.register' do
+    around do |example|
+      original = described_class.component_classes.dup
+      example.run
+      described_class.instance_variable_set(:@component_classes, original)
+    end
+
+    it 'registers components whose constructor needs arguments' do
+      expect(described_class.get_class(:position)).to eq(Vanilla::Components::PositionComponent)
+    end
+
+    it 'registers every built-in component under its type' do
+      expected = {
+        combat: Vanilla::Components::CombatComponent,
+        consumable: Vanilla::Components::ConsumableComponent,
+        currency: Vanilla::Components::CurrencyComponent,
+        durability: Vanilla::Components::DurabilityComponent,
+        effect: Vanilla::Components::EffectComponent,
+        equippable: Vanilla::Components::EquippableComponent,
+        faction: Vanilla::Components::FactionComponent,
+        health: Vanilla::Components::HealthComponent,
+        input: Vanilla::Components::InputComponent,
+        inventory: Vanilla::Components::InventoryComponent,
+        item: Vanilla::Components::ItemComponent,
+        key: Vanilla::Components::KeyComponent,
+        movement: Vanilla::Components::MovementComponent,
+        nutrition: Vanilla::Components::NutritionComponent,
+        position: Vanilla::Components::PositionComponent,
+        render: Vanilla::Components::RenderComponent,
+        stairs: Vanilla::Components::StairsComponent
+      }
+
+      expect(described_class.component_classes).to include(expected)
+    end
+
+    it 'allows the same class to be registered twice' do
+      expect { described_class.register(Vanilla::Components::PositionComponent) }.not_to raise_error
+    end
+
+    it 'raises when a different class claims a registered type' do
+      impostor = Class.new(described_class) do
+        def type
+          :position
+        end
+      end
+
+      expect { described_class.register(impostor) }.to raise_error(ArgumentError, /position/)
+    end
+
+    it 'raises when the class does not implement type' do
+      untyped = Class.new(described_class)
+
+      expect { described_class.register(untyped) }.to raise_error(NotImplementedError)
+    end
+  end
+
   describe '.from_hash' do
     before do
       # Save the original component_classes

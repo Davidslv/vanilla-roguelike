@@ -12,11 +12,22 @@ module Vanilla
         # @return [Hash] component type symbols => component classes
         attr_reader :component_classes
 
-        # Register a component subclass
+        # Register a component subclass under its type.
+        #
+        # The type is read from an allocated instance, so +initialize+ never
+        # runs and constructors with required arguments are fine. +type+ must
+        # therefore not depend on state set in +initialize+.
+        #
         # @param klass [Class] the component subclass
+        # @raise [NotImplementedError] if the class does not implement #type
+        # @raise [ArgumentError] if another class already holds the type
         def register(klass)
-          instance = klass.new rescue return
-          type = instance.type rescue return
+          type = klass.allocate.type
+          existing = @component_classes[type]
+          if existing && existing != klass
+            raise ArgumentError, "Component type #{type.inspect} is already registered to #{existing}"
+          end
+
           @component_classes[type] = klass
         end
 

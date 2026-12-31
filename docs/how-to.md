@@ -12,7 +12,7 @@ Components are data. Logic goes in systems. The custom cop `ECS/ComponentBehavio
    - implement `to_hash` and `self.from_hash`
    - call `Component.register(YourComponent)` after the class
 
-   `register` only works if `YourComponent.new` succeeds with no arguments; otherwise it silently skips the class (as it does for `PositionComponent`). Give arguments defaults if you need the component to round-trip through `Component.from_hash`.
+   `register` reads `type` without calling `initialize`, so `type` must return a literal symbol, not an instance variable. It raises if another class already uses the same type.
 2. Add a `require_relative` line in [`lib/vanilla/components.rb`](../lib/vanilla/components.rb).
 3. Add a spec in `spec/lib/vanilla/components/` that checks the `to_hash` / `from_hash` round trip.
 4. Attach it to entities in [`lib/vanilla/entity_factory.rb`](../lib/vanilla/entity_factory.rb).
