@@ -103,14 +103,14 @@ module Vanilla
           # Process events and messages immediately after input to avoid frame delay
           @world.send(:process_events) if @world.respond_to?(:process_events, true)
           message_system.update(nil) # Process message queue immediately
-          # Render immediately after processing input to show updated menu state
-          render
-          @world.update(nil) # Process queued commands (but don't re-render systems)
+          # Process queued commands without reading a second key (#146), so
+          # closing the menu takes effect before the next key is read.
+          @world.update(nil, skip: [input_system])
         else
           @logger.debug("[Game] Running game loop, turn: #{turn}")
           @world.update(nil)
-          render
         end
+        render
         @logger.debug("[Game] Game#game_loop - Rendered, turn: #{turn}")
       end
     end

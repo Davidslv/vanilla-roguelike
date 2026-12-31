@@ -58,9 +58,6 @@ Find the stairs to go down a level. Each level is a new maze, with more monsters
 > [!NOTE]
 > Arrow keys don't work. Use `h` `j` `k` `l`.
 
-> [!WARNING]
-> While a menu is open, `q` and `Ctrl+C` do nothing. Close the menu with `m` first. The first key after closing it is also ignored, so press `q` twice. Tracked in [#146](https://github.com/Davidslv/vanilla-roguelike/issues/146).
-
 Options:
 
 ```bash
