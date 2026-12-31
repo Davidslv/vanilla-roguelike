@@ -71,7 +71,7 @@ module Vanilla
         if !was_player && killer && killer.has_tag?(:player)
           loot_system = @world.systems.find { |s, _| s.is_a?(Vanilla::Systems::LootSystem) }&.first
           if loot_system
-            loot = loot_system.generate_loot
+            loot = loot_system.generate_loot(depth: @world.current_level&.difficulty || 1)
             # Only emit loot event if there's actually loot
             if loot[:gold] > 0 || !loot[:items].empty?
               position = entity.get_component(:position)

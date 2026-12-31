@@ -85,6 +85,6 @@
 {"type":"command_issued","data":{"command":"#<Vanilla::Commands::MoveCommand>"}}
 {"type":"entity_moved","data":{"entity_id":"uuid-0","old_position":{"row":7,"column":7},"new_position":{"row":7,"column":8},"direction":"east"}}
 {"type":"turn_ended","data":{"turn":16}}
-{"type":"monster_spawned","data":{"monster_id":"uuid-3","monster_type":"orc","position":{"row":1,"column":4}}}
-{"type":"monster_spawned","data":{"monster_id":"uuid-4","monster_type":"troll","position":{"row":6,"column":0}}}
+{"type":"monster_spawned","data":{"monster_id":"uuid-3","monster_type":"troll","position":{"row":7,"column":13}}}
+{"type":"monster_spawned","data":{"monster_id":"uuid-4","monster_type":"troll","position":{"row":7,"column":2}}}
 {"type":"level_transitioned","data":{"difficulty":2,"player_id":"uuid-0"}}
