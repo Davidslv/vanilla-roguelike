@@ -214,7 +214,11 @@ module Vanilla
       item = get_entity(item_id)
       return unless player && item && player.has_component?(:inventory) && item.has_component?(:item)
 
-      player.get_component(:inventory).add_item(item)
+      return unless player.get_component(:inventory).add(item)
+
+      remove_entity(item_id)
+      @current_level&.remove_entity(item)
+      emit_event(:item_picked_up, { player_id: player_id, item_id: item_id, item_name: item.get_component(:item).name })
     end
   end
 end

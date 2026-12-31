@@ -155,11 +155,8 @@ RSpec.describe Vanilla::Systems::CollisionSystem do
         allow(world).to receive(:query_entities).with([:position]).and_return([player, item])
       end
 
-      it 'emits item_picked_up event' do
-        expect(world).to receive(:emit_event).with(:item_picked_up, hash_including(
-          player_id: player.id,
-          item_id: item.id
-        ))
+      it 'defers the pickup notification until the item is accepted' do
+        expect(world).not_to receive(:emit_event).with(:item_picked_up, anything)
         system.handle_event(:entity_moved, {
           entity_id: player.id,
           new_position: { row: 2, column: 2 }
@@ -177,10 +174,8 @@ RSpec.describe Vanilla::Systems::CollisionSystem do
         })
       end
 
-      it 'queues remove_entity command' do
-        expect(world).to receive(:queue_command).with(:remove_entity, hash_including(
-          entity_id: item.id
-        ))
+      it 'does not queue unconditional item removal' do
+        expect(world).not_to receive(:queue_command).with(:remove_entity, anything)
         system.handle_event(:entity_moved, {
           entity_id: player.id,
           new_position: { row: 2, column: 2 }
@@ -189,7 +184,7 @@ RSpec.describe Vanilla::Systems::CollisionSystem do
 
       it 'does not pick up item if player has no inventory' do
         player.remove_component(:inventory)
-        expect(world).not_to receive(:emit_event).with(:item_picked_up, anything)
+        expect(world).not_to receive(:queue_command).with(:add_to_inventory, anything)
         system.handle_event(:entity_moved, {
           entity_id: player.id,
           new_position: { row: 2, column: 2 }

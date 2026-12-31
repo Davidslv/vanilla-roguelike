@@ -103,6 +103,7 @@ classDiagram
   Entity --> Component : uses
   World --> World :  emits_turn_ended
   World --> World :  emits_player_died
+  World --> World :  emits_item_picked_up
   Entity o--> "many" Component : contains
   World o--> "many" Entity : manages
   World o--> "many" System : manages

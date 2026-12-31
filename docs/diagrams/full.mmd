@@ -1363,9 +1363,7 @@ classDiagram
   CollisionSystem --> Logger : uses
   CollisionSystem --> World :  emits_entities_collided
   CollisionSystem --> World :  emits_level_transition_requested
-  CollisionSystem --> World :  emits_item_picked_up
   CollisionSystem --> World :  queues_add_to_inventory
-  CollisionSystem --> World :  queues_remove_entity
   CombatSystem --> Logger : uses
   CombatSystem --> World :  emits_combat_damage
   CombatSystem --> World :  emits_loot_dropped
@@ -1422,6 +1420,7 @@ classDiagram
   World --> Logger : uses
   World --> World :  emits_turn_ended
   World --> World :  emits_player_died
+  World --> World :  emits_item_picked_up
   ServiceRegistry --> ServiceRegistry : uses
   ServiceRegistry --> Game : uses
   Scheduler --> ServiceRegistry : uses

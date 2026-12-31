@@ -339,6 +339,50 @@ RSpec.describe Vanilla::World do
     end
   end
 
+  describe 'item pickups' do
+    let(:level) { Vanilla::Level.new(grid: Vanilla::MapUtils::Grid.new(3, 3), difficulty: 1, algorithm: :binary_tree) }
+    let(:player) { Vanilla::EntityFactory.create_player(2, 2) }
+    let(:inventory) { player.get_component(:inventory) }
+    let(:item) do
+      Vanilla::Entities::Entity.new.tap do |entity|
+        entity.add_tag(:item)
+        entity.add_component(Vanilla::Components::PositionComponent.new(row: 2, column: 2))
+        entity.add_component(Vanilla::Components::ItemComponent.new(name: "Gold", item_type: :currency))
+      end
+    end
+
+    before do
+      world.set_level(level)
+      level.add_entity(item)
+      world.add_system(Vanilla::Systems::CollisionSystem.new(world))
+      world.add_entity(player)
+      world.add_entity(item)
+      world.emit_event(:entity_moved, { entity_id: player.id })
+      world.update(nil) # Collision queues the pickup for the next update.
+    end
+
+    it 'transfers the item and announces the pickup once' do
+      world.update(nil)
+
+      expect(inventory.items).to eq([item])
+      expect(world.get_entity(item.id)).to be_nil
+      expect(level.entities).not_to include(item)
+      expect(mock_event_manager).to have_received(:publish_event).with(
+        :item_picked_up, world, { player_id: player.id, item_id: item.id, item_name: "Gold" }
+      ).once
+    end
+
+    it 'leaves the item in the world if the inventory fills before the command runs' do
+      inventory.max_size.times { inventory.add(Vanilla::Entities::Entity.new) }
+      world.update(nil)
+
+      expect(inventory.items).not_to include(item)
+      expect(world.get_entity(item.id)).to be(item)
+      expect(level.entities).to include(item)
+      expect(mock_event_manager).not_to have_received(:publish_event).with(:item_picked_up, world, anything)
+    end
+  end
+
   describe 'private methods' do
     describe '#process_commands' do
       it 'delegates to handle_command for symbol commands (deprecated)' do
@@ -372,18 +416,7 @@ RSpec.describe Vanilla::World do
       end
 
       it 'handles add_to_inventory commands' do
-        player = instance_double("Entity", id: "player-1")
-        item = instance_double("Entity", id: "item-1")
-        inventory = instance_double("InventoryComponent")
-
-        allow(player).to receive(:has_component?).with(:inventory).and_return(true)
-        allow(player).to receive(:get_component).with(:inventory).and_return(inventory)
-        allow(item).to receive(:has_component?).with(:item).and_return(true)
-
-        world.add_entity(player)
-        world.add_entity(item)
-
-        expect(inventory).to receive(:add_item).with(item)
+        expect(world).to receive(:add_to_inventory).with("player-1", "item-1")
 
         world.send(:handle_command, :add_to_inventory, { player_id: "player-1", item_id: "item-1" })
       end
@@ -402,23 +435,6 @@ RSpec.describe Vanilla::World do
     end
 
     describe '#add_to_inventory' do
-      it 'adds item to player inventory when both have required components' do
-        player = instance_double("Entity", id: "player-1")
-        item = instance_double("Entity", id: "item-1")
-        inventory = instance_double("InventoryComponent")
-
-        allow(player).to receive(:has_component?).with(:inventory).and_return(true)
-        allow(player).to receive(:get_component).with(:inventory).and_return(inventory)
-        allow(item).to receive(:has_component?).with(:item).and_return(true)
-
-        world.add_entity(player)
-        world.add_entity(item)
-
-        expect(inventory).to receive(:add_item).with(item)
-
-        world.send(:add_to_inventory, "player-1", "item-1")
-      end
-
       it 'does nothing when player or item lack required components' do
         player = instance_double("Entity", id: "player-1")
         item = instance_double("Entity", id: "item-1")
@@ -429,9 +445,9 @@ RSpec.describe Vanilla::World do
         world.add_entity(player)
         world.add_entity(item)
 
-        # No expectations on inventory.add_item - it should not be called
-
         world.send(:add_to_inventory, "player-1", "item-1")
+
+        expect(world.get_entity(item.id)).to be(item)
       end
     end
 

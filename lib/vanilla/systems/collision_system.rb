@@ -107,25 +107,9 @@ module Vanilla
           player = entity.has_tag?(:player) ? entity : other_entity
           item = entity.has_tag?(:item) ? entity : other_entity
 
-          if player.has_component?(:inventory) && item.has_component?(:item)
-            item_name = item.get_component(:item).name
+          return unless player.has_component?(:inventory) && item.has_component?(:item)
 
-            emit_event(:item_picked_up, {
-                         player_id: player.id,
-                         item_id: item.id,
-                         item_name: item_name
-                       })
-
-            # Queue command to add item to inventory and remove from world
-            @world.queue_command(:add_to_inventory, {
-                                   player_id: player.id,
-                                   item_id: item.id
-                                 })
-
-            @world.queue_command(:remove_entity, {
-                                   entity_id: item.id
-                                 })
-          end
+          @world.queue_command(:add_to_inventory, { player_id: player.id, item_id: item.id })
         end
       end
     end
