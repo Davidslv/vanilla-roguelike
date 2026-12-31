@@ -65,6 +65,7 @@ Systems run each turn in priority order (equal priorities run in the order they 
 | 4 | MonsterSystem |
 | 4.5 | HungerSystem |
 | 4.6 | ProgressionSystem |
+| 4.7 | RegenerationSystem |
 | 5 | MessageSystem |
 | 10 | RenderSystem |
 

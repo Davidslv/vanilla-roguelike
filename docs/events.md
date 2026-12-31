@@ -122,6 +122,11 @@
 - **Description**: An entity reached a new experience level
 - **Data**: { entity_id: String, level: Integer }
 
+### HEALTH_REGENERATED
+- **Type**: `health_regenerated`
+- **Description**: An entity healed naturally after turns without damage
+- **Data**: { entity_id: String, amount: Integer, current_health: Integer }
+
 ### PLAYER_DIED
 - **Type**: `player_died`
 - **Description**: The player died and the game is over
