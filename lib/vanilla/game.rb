@@ -10,6 +10,7 @@ module Vanilla
       @seed = options[:seed] || Random.new_seed
       @dev_mode = options[:dev_mode] || options[:fov_disabled] || false
       @morgue = Vanilla::Morgue.new(dir: options[:morgue_dir] || Vanilla::Morgue::DEFAULT_DIR)
+      @high_scores = Vanilla::HighScores.new(path: options[:scores_path] || Vanilla::HighScores::DEFAULT_PATH)
       @logger = Vanilla::Logger.instance
       setup_world
       Vanilla::ServiceRegistry.register(:game, self)
@@ -125,6 +126,7 @@ module Vanilla
       render
       puts I18n.t('death.summary', floor: @world.game_over[:floor], seed: @seed)
       write_morgue
+      show_high_scores(record_score)
       puts I18n.t('death.press_any_key')
       @display.keyboard_handler.wait_for_input
       @world.quit = true
@@ -137,6 +139,25 @@ module Vanilla
       puts I18n.t('death.morgue_written', path: path)
     rescue SystemCallError => e
       @logger.error("[Game] Could not write morgue file: #{e.message}")
+    end
+
+    # @return [Integer, nil] this run's rank in the table
+    def record_score
+      @high_scores.add(gold: @world.find_entity_by_tag(:player)&.get_component(:currency)&.value || 0,
+                       depth: @world.game_over[:floor] || 1, turns: turn, seed: @seed)
+    rescue SystemCallError => e
+      @logger.error("[Game] Could not save high scores: #{e.message}")
+      nil
+    end
+
+    def show_high_scores(rank)
+      puts I18n.t('high_scores.title')
+      @high_scores.entries.each.with_index(1) do |entry, position|
+        row = I18n.t('high_scores.row', rank: position.to_s.rjust(2), score: entry[:score].to_s.rjust(5),
+                                        depth: entry[:depth], gold: entry[:gold], seed: entry[:seed])
+        row += I18n.t('high_scores.this_run') if position == rank
+        puts row
+      end
     end
 
     def render
