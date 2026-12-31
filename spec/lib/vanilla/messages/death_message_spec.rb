@@ -5,11 +5,11 @@ require 'spec_helper'
 RSpec.describe Vanilla::Messages::DeathMessage do
   describe '.for' do
     it 'names the killer for a combat death' do
-      expect(described_class.for(cause: :combat, killer_name: 'Troll')).to eq(['death.player_dies', { enemy: 'Troll' }])
+      expect(described_class.for(cause: :combat, killer_name: 'Troll')).to eq(['death.player_dies', { enemy: 'troll' }])
     end
 
     it 'says "enemy" when a combat death has no killer name' do
-      expect(described_class.for(cause: :combat, killer_name: nil)).to eq(['death.player_dies', { enemy: 'enemy' }])
+      expect(described_class.for(cause: :combat, killer_name: nil)).to eq(['death.player_dies', { enemy: 'monster' }])
     end
 
     it 'uses the starvation message' do

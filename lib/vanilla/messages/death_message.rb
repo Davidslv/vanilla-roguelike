@@ -15,7 +15,7 @@ module Vanilla
       # @return [Array(String, Hash)] message key and its metadata
       def self.for(data)
         key = KEYS.fetch(data[:cause], FALLBACK)
-        metadata = data[:cause] == :combat ? { enemy: data[:killer_name] || 'enemy' } : {}
+        metadata = data[:cause] == :combat ? { enemy: Words.noun(data[:killer_name]) } : {}
         [key, metadata]
       end
     end

@@ -53,7 +53,7 @@
 {"type":"combat_miss","data":{"attacker_id":"uuid-1","target_id":"uuid-0"}}
 {"type":"combat_attack","data":{"attacker_id":"uuid-0","target_id":"uuid-1"}}
 {"type":"combat_damage","data":{"target_id":"uuid-1","damage":9,"source_id":"uuid-0"}}
-{"type":"loot_dropped","data":{"loot":{"gold":3,"items":[]},"position":{"row":7,"column":2},"monster_id":"uuid-1","killer_id":"uuid-0"}}
+{"type":"loot_dropped","data":{"loot":{"gold":3,"items":[]},"position":{"row":7,"column":2},"monster_id":"uuid-1","monster_name":"Troll","killer_id":"uuid-0"}}
 {"type":"experience_gained","data":{"killer_id":"uuid-0","victim_id":"uuid-1","xp":5}}
 {"type":"combat_death","data":{"entity_id":"uuid-1","entity_name":"Troll","was_player":false,"killer_id":"uuid-0"}}
 {"type":"turn_ended","data":{"turn":9}}

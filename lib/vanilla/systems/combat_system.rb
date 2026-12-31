@@ -79,6 +79,7 @@ module Vanilla
                 loot: loot,
                 position: position ? { row: position.row, column: position.column } : nil,
                 monster_id: entity.id,
+                monster_name: entity.name, # the monster is gone by the time the message is written (#236)
                 killer_id: killer.id
               })
             end

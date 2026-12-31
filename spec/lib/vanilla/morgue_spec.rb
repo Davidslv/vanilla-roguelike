@@ -45,9 +45,9 @@ RSpec.describe Vanilla::Morgue do
     text = File.read(write)
 
     expect(text).to include('Seed: 42', 'Depth: 1', 'Turns: 0', 'Gold: 37')
-    expect(text).to include('Cause of death: Killed by a Troll')
+    expect(text).to include('Cause of death: Killed by a troll')
     expect(text).to include('Inventory:', '- Apple')
-    expect(text).to include('You have fallen to the Troll. Your adventure ends here.')
+    expect(text).to include('You have fallen to the troll. Your adventure ends here.')
   end
 
   it 'keeps at most the last 20 messages' do

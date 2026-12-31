@@ -166,7 +166,7 @@ RSpec.describe Vanilla::Systems::MessageSystem do
       system.update(nil)
 
       messages = system.instance_variable_get(:@manager).instance_variable_get(:@message_log).messages
-      pickup_messages = messages.select { |m| m.content.to_s == "loot.picked_up" }
+      pickup_messages = messages.select { |m| m.content.to_s.start_with?("loot.picked_up") }
       expect(pickup_messages).not_to be_empty
     end
 

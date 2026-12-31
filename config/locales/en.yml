@@ -7,12 +7,8 @@ en:
     goodbye: "Farewell, adventurer. The dungeon claims another soul."
     startup_hint: "You find yourself on dungeon level %{difficulty}. Be cautious!"
 
-  movement:
-    moved: "You moved"
-
   monster:
-    spawned: "A monster appears!"
-    died: "The monster is no more."
+    spawned: "%{monster} appears!"
 
   level:
     stairs_found: "You find stairs leading deeper into the dungeon."
@@ -22,7 +18,7 @@ en:
     description: "A useful item."
 
   combat:
-    collision: "You bump into a %{enemy}!"
+    collision: "You bump into %{enemy}."
     player_hit: "You strike the %{enemy} for %{damage} damage!"
     player_miss: "You swing at the %{enemy} but miss!"
     enemy_hit: "The %{enemy} hits you for %{damage} damage!"
@@ -34,8 +30,9 @@ en:
     flee_failed: "The %{enemy} catches you as you flee!"
 
   loot:
-    dropped: "Loot dropped! Pick up?"
-    picked_up: "You picked up: %{items}"
+    dropped: "The %{enemy} drops %{loot}. Pick it up?"
+    picked_up: "You pick up %{items}."
+    picked_up_gold: "You pick up %{items}. You have %{total} gold."
     ignored: "You leave the loot behind."
 
   exploration:
@@ -64,10 +61,10 @@ en:
   menu:
     inventory: "Inventory"
     inventory_title: "[Inventory]"
-    close: "Close Menu"
+    close: "Close menu"
     option:
-      attack: "Attack %{enemy}"
-      run_away: "Run Away"
+      attack: "Attack the %{enemy}"
+      run_away: "Run away"
       inventory: "Inventory (%{count} items)"
       use: "Use %{item}"
       equip: "Equip %{item}"
@@ -101,9 +98,6 @@ en:
     weak: "You feel weak with hunger."
     starving: "You are starving!"
 
-  progression:
-    level_up: "Welcome to level %{level}! You feel stronger."
-
   death:
     player_dies: "You have fallen to the %{enemy}. Your adventure ends here."
     generic_death: "The dungeon claims your life."
@@ -126,10 +120,9 @@ en:
     turns: "Turns: %{turns}"
     gold: "Gold: %{gold}"
     cause: "Cause of death: %{cause}"
-    cause_combat: "Killed by a %{killer}"
+    cause_combat: "Killed by %{killer}"
     cause_starvation: "Starved"
     cause_unknown: "Unknown"
-    unknown_killer: "monster"
     inventory: "Inventory:"
     no_items: "- (empty)"
     messages: "Last messages:"
@@ -156,4 +149,4 @@ en:
   events:
     low_health: "Your strength wanes... only %{health} health remains!"
     boss_appears: "A monstrous %{boss} emerges from the shadows!"
-    achievement: "Achievement Unlocked: %{name}!"
+    achievement: "Achievement unlocked: %{name}!"

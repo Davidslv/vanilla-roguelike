@@ -157,7 +157,7 @@ RSpec.describe Vanilla::Systems::MessageSystem do
 
         death = messages.find { |m| m.content == 'death.player_dies' }
         expect(death).not_to be_nil
-        expect(death.metadata).to include(enemy: 'Goblin')
+        expect(death.metadata).to include(enemy: 'goblin')
         expect(death.importance).to eq(:critical)
       end
 
