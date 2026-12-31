@@ -11,6 +11,14 @@ module Vanilla
     class MessageSystem < System
       MAX_MESSAGES = 100
 
+      # Events that become lines in the message log, in subscription order.
+      SUBSCRIBED_EVENTS = [
+        :entity_moved, :monster_spawned, :monster_despawned, :entities_collided,
+        :level_transition_requested, :level_transitioned, :item_picked_up,
+        :combat_attack, :combat_damage, :combat_miss, :combat_death, :player_died,
+        :hunger_status_changed, :level_up, :combat_flee_success, :combat_flee_failed, :loot_dropped
+      ].freeze
+
       # --- Initialization ---
       def initialize(world)
         super
@@ -19,22 +27,7 @@ module Vanilla
         @manager = Vanilla::Messages::MessageManager.new
         @last_collision_data = nil
         @last_loot_data = nil
-        @world.subscribe(:entity_moved, self)
-        @world.subscribe(:monster_spawned, self)
-        @world.subscribe(:monster_despawned, self)
-        @world.subscribe(:entities_collided, self)
-        @world.subscribe(:level_transition_requested, self)
-        @world.subscribe(:level_transitioned, self)
-        @world.subscribe(:item_picked_up, self)
-        @world.subscribe(:combat_attack, self)
-        @world.subscribe(:combat_damage, self)
-        @world.subscribe(:combat_miss, self)
-        @world.subscribe(:combat_death, self)
-        @world.subscribe(:player_died, self)
-        @world.subscribe(:hunger_status_changed, self)
-        @world.subscribe(:combat_flee_success, self)
-        @world.subscribe(:combat_flee_failed, self)
-        @world.subscribe(:loot_dropped, self)
+        SUBSCRIBED_EVENTS.each { |event_type| @world.subscribe(event_type, self) }
         Vanilla::ServiceRegistry.register(:message_system, self)
       end
 
@@ -237,6 +230,7 @@ module Vanilla
           handle_combat_death(data)
         when :player_died then handle_player_died(data)
         when :hunger_status_changed then add_message("hunger.#{data[:to]}", importance: :warning, category: :system)
+        when :level_up then handle_level_up(data)
         when :combat_flee_success
           handle_flee_success(data)
         when :combat_flee_failed
@@ -582,6 +576,13 @@ module Vanilla
         key, metadata = Vanilla::Messages::DeathMessage.for(data)
         add_message(key, metadata: metadata, importance: :critical, category: :combat)
         process_message_queue
+      end
+
+      # Only the player's level-ups are worth a line in the log (#183).
+      def handle_level_up(data)
+        return unless @world.get_entity(data[:entity_id])&.has_tag?(:player)
+
+        add_message("progression.level_up", metadata: { level: data[:level] }, importance: :success, category: :system)
       end
 
       def handle_flee_success(data)

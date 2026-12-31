@@ -132,6 +132,24 @@ RSpec.describe Vanilla::Systems::MessageSystem do
       end
     end
 
+    describe 'level_up (#183)' do
+      it 'tells the player their new level' do
+        system.handle_event(:level_up, { entity_id: player.id, level: 3 })
+        system.update(nil)
+
+        message = messages.find { |m| m.content == 'progression.level_up' }
+        expect(message).not_to be_nil
+        expect(message.importance).to eq(:success)
+      end
+
+      it 'says nothing when a monster levels up' do
+        system.handle_event(:level_up, { entity_id: monster.id, level: 2 })
+        system.update(nil)
+
+        expect(messages.map(&:content)).not_to include('progression.level_up')
+      end
+    end
+
     describe 'player_died' do
       it 'names the killer when the cause is combat' do
         system.handle_event(:player_died, { cause: :combat, killer_id: monster.id, killer_name: 'Goblin', floor: 2 })

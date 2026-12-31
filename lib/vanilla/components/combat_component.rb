@@ -3,7 +3,8 @@
 module Vanilla
   module Components
     class CombatComponent < Component
-      attr_reader :attack_power, :defense, :accuracy
+      attr_accessor :attack_power, :defense
+      attr_reader :accuracy
 
       def initialize(attack_power:, defense:, accuracy: 0.8)
         @attack_power = attack_power

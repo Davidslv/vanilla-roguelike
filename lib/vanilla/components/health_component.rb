@@ -2,7 +2,8 @@
 module Vanilla
   module Components
     class HealthComponent < Component
-      attr_reader :max_health, :current_health
+      attr_reader :current_health
+      attr_accessor :max_health
 
       def initialize(max_health:, current_health: nil)
         @max_health = max_health
