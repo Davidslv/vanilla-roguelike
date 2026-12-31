@@ -6,11 +6,13 @@ require_relative '../messages/death_message'
 require_relative '../messages/message_log'
 require_relative '../messages/message_manager'
 require_relative '../messages/inventory_menu'
+require_relative '../messages/words'
 
 module Vanilla
   module Systems
     class MessageSystem < System
       MAX_MESSAGES = 100
+      Words = Vanilla::Messages::Words
 
       # Events that become lines in the message log, in subscription order.
       SUBSCRIBED_EVENTS = [
@@ -163,15 +165,15 @@ module Vanilla
       def handle_event(event_type, data)
         case event_type
         when :entity_moved
-          entity = @world.get_entity(data[:entity_id])
-          if entity&.has_tag?(:player)
-            add_message("movement.moved", metadata: { x: data[:new_position][:row], y: data[:new_position][:column] }, importance: :low)
-          end
+          # Steps are not news: they stay in the log file, not the panel (#236).
+          @logger.debug("[MessageSystem] Entity #{data[:entity_id]} moved to #{data[:new_position]}")
         when :monster_spawned
-          add_message("monster.spawned", metadata: { type: @world.get_entity(data[:monster_id]).name, x: data[:position][:row], y: data[:position][:column] },
+          spawned = Words.sentence_start(Words.with_article(@world.get_entity(data[:monster_id])&.name))
+          add_message("monster.spawned", metadata: { monster: spawned, x: data[:position][:row], y: data[:position][:column] },
                                          importance: :normal)
         when :monster_despawned
-          add_message("monster.died", metadata: { monster: @world.get_entity(data[:monster_id])&.name || "monster" }, importance: :normal)
+          # The kill message already says it died (#236).
+          @logger.debug("[MessageSystem] Monster #{data[:monster_id]} despawned")
         when :entities_collided
           @logger.debug("[MessageSystem] Handling entities_collided event: entity_id=#{data[:entity_id]}, other_entity_id=#{data[:other_entity_id]}")
           entity = @world.get_entity(data[:entity_id])
@@ -190,11 +192,10 @@ module Vanilla
               other_entity_id: monster.id,
               position: data[:position]
             }
-            enemy_name = monster.name || "Monster"
             add_message("combat.collision",
-              metadata: { enemy: enemy_name, x: data[:position][:row], y: data[:position][:column] },
+              metadata: { enemy: Words.with_article(monster.name), x: data[:position][:row], y: data[:position][:column] },
               options: [
-                { key: '1', content: I18n.t("menu.option.attack", enemy: enemy_name), callback: :attack_monster },
+                { key: '1', content: I18n.t("menu.option.attack", enemy: Words.noun(monster.name)), callback: :attack_monster },
                 { key: '2', content: I18n.t("menu.option.run_away"), callback: :run_away_from_monster }
               ],
               importance: :high,
@@ -431,6 +432,18 @@ module Vanilla
         item.get_component(:item)&.name || item.name || "item"
       end
 
+      # "10 gold and a dagger"
+      def loot_words(loot)
+        Words.list(loot_parts(loot[:gold] || 0, loot[:items] || []))
+      end
+
+      # ["10 gold", "a dagger"]
+      def loot_parts(gold, items)
+        parts = []
+        parts << "#{gold} gold" if gold.positive?
+        parts + items.map { |item| Words.with_article(item_label(item)) }
+      end
+
       def process_message_queue
         return if @message_queue.empty?
 
@@ -463,13 +476,11 @@ module Vanilla
 
         if attacker&.has_tag?(:player)
           # Player missed
-          target_name = target.name || "enemy"
-          add_message("combat.player_miss", metadata: { enemy: target_name }, importance: :normal, category: :combat)
+          add_message("combat.player_miss", metadata: { enemy: Words.noun(target.name) }, importance: :normal, category: :combat)
           process_message_queue # Process immediately so message appears during combat
         elsif target&.has_tag?(:player)
           # Enemy missed player
-          attacker_name = attacker.name || "enemy"
-          add_message("combat.enemy_miss", metadata: { enemy: attacker_name }, importance: :normal, category: :combat)
+          add_message("combat.enemy_miss", metadata: { enemy: Words.noun(attacker.name) }, importance: :normal, category: :combat)
           process_message_queue # Process immediately so message appears during combat
         end
       end
@@ -484,13 +495,11 @@ module Vanilla
 
         if attacker&.has_tag?(:player)
           # Player attacked something
-          target_name = target.name || "enemy"
-          add_message("combat.player_hit", metadata: { enemy: target_name, damage: damage }, importance: :normal, category: :combat)
+          add_message("combat.player_hit", metadata: { enemy: Words.noun(target.name), damage: damage }, importance: :normal, category: :combat)
           process_message_queue # Process immediately so message appears during combat
         elsif target&.has_tag?(:player)
           # Player was attacked
-          attacker_name = attacker&.name || "enemy"
-          add_message("combat.enemy_hit", metadata: { enemy: attacker_name, damage: damage }, importance: :high, category: :combat)
+          add_message("combat.enemy_hit", metadata: { enemy: Words.noun(attacker&.name), damage: damage }, importance: :high, category: :combat)
           process_message_queue # Process immediately so message appears during combat
         end
       end
@@ -516,7 +525,7 @@ module Vanilla
 
         if killer&.has_tag?(:player)
           # Player killed something
-          add_message("combat.player_kill", metadata: { enemy: entity_name }, importance: :high, category: :combat)
+          add_message("combat.player_kill", metadata: { enemy: Words.noun(entity_name) }, importance: :high, category: :combat)
           process_message_queue
           # Don't exit selection mode if loot is pending - loot menu will handle it
           # Only exit if there's no pending loot
@@ -564,8 +573,9 @@ module Vanilla
         }
         @logger.info("[MessageSystem] Loot dropped - gold: #{@last_loot_data[:gold]}, items: #{@last_loot_data[:items].size} (#{@last_loot_data[:items].map { |i| i.name || i.id }.join(', ')})")
 
-        # Show loot drop message with options
+        # Say what dropped, so the choice is informed (#236)
         add_message("loot.dropped",
+          metadata: { enemy: Words.noun(data[:monster_name]), loot: loot_words(@last_loot_data) },
           options: [
             { key: '1', content: I18n.t("menu.option.pickup_loot"), callback: :pickup_loot },
             { key: '2', content: I18n.t("menu.option.leave_loot"), callback: :ignore_loot }
@@ -625,20 +635,15 @@ module Vanilla
           @logger.warn("[MessageSystem] Player has no inventory component! Cannot add items.")
         end
 
-        # Build pickup message
-        pickup_parts = []
-        pickup_parts << "#{gold_amount} gold" if gold_amount > 0
-        items_added.each do |item|
-          item_name = item.name || "item"
-          if item.has_component?(:item)
-            item_comp = item.get_component(:item)
-            item_name = item_comp.name || item_name
-          end
-          pickup_parts << item_name
-        end
-
+        # Build pickup message: what was picked up, and the new gold total (#236)
+        pickup_parts = loot_parts(gold_amount, items_added)
         if pickup_parts.any?
-          add_message("loot.picked_up", metadata: { items: pickup_parts.join(", ") }, importance: :normal, category: :system)
+          if gold_amount.positive?
+            add_message("loot.picked_up_gold", metadata: { items: Words.list(pickup_parts), total: player.get_component(:currency).value },
+                                               importance: :normal, category: :system)
+          else
+            add_message("loot.picked_up", metadata: { items: Words.list(pickup_parts) }, importance: :normal, category: :system)
+          end
         end
 
         # Update inventory option count if inventory option exists
@@ -680,8 +685,7 @@ module Vanilla
 
       def handle_flee_failed(data)
         monster = @world.get_entity(data[:monster_id])
-        monster_name = monster&.name || "monster"
-        add_message("combat.flee_failed", metadata: { enemy: monster_name }, importance: :high, category: :combat)
+        add_message("combat.flee_failed", metadata: { enemy: Words.noun(monster&.name) }, importance: :high, category: :combat)
         process_message_queue
       end
 

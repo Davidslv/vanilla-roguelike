@@ -57,7 +57,7 @@ RSpec.describe Vanilla::Systems::MessageSystem do
       run_away_option = message.options.find { |opt| opt[:key] == '2' }
       expect(run_away_option).not_to be_nil
       expect(run_away_option[:callback]).to eq(:run_away_from_monster)
-      expect(run_away_option[:content]).to include("Run Away")
+      expect(run_away_option[:content]).to include("Run away")
     end
 
     it 'raises the combat menu when a monster moves into the player (reversed collision order)' do
@@ -154,7 +154,7 @@ RSpec.describe Vanilla::Systems::MessageSystem do
       message = collision_messages.first
 
       attack_option = message.options.find { |opt| opt[:key] == '1' }
-      expect(attack_option[:content]).to include("Troll")
+      expect(attack_option[:content]).to eq("Attack the troll")
     end
   end
 end

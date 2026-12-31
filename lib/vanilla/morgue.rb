@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require 'fileutils'
+require_relative 'messages/words'
 
 module Vanilla
   # Writes a plain-text record of a run when the player dies (#192):
@@ -55,7 +56,7 @@ module Vanilla
       return I18n.t('morgue.cause_unknown') unless game_over
 
       case game_over[:cause]
-      when :combat then I18n.t('morgue.cause_combat', killer: game_over[:killer_name] || I18n.t('morgue.unknown_killer'))
+      when :combat then I18n.t('morgue.cause_combat', killer: Messages::Words.with_article(game_over[:killer_name]))
       when :starvation then I18n.t('morgue.cause_starvation')
       else game_over[:cause].to_s
       end

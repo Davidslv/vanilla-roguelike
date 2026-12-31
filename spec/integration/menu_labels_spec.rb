@@ -37,7 +37,7 @@ RSpec.describe 'Menu labels', type: :integration do # rubocop:disable RSpec/Desc
 
   it 'shows each option key once, in brackets' do
     game.press('m')
-    expect(panel_text).to include('[i] Inventory (1 items)', '[m] Close Menu')
+    expect(panel_text).to include('[i] Inventory (1 items)', '[m] Close menu')
 
     game.press('i')
     text = panel_text
@@ -61,8 +61,8 @@ RSpec.describe 'Menu labels', type: :integration do # rubocop:disable RSpec/Desc
                                                            position: { row: 0, column: 0 } })
     text = panel_text
 
-    expect(text).to include('[1] Attack Goblin', '[2] Run Away')
-    expect(text).not_to match(/Goblin \[1\]/)
+    expect(text).to include('[1] Attack the goblin', '[2] Run away')
+    expect(text).not_to match(/goblin \[1\]/)
   end
 
   def spawn_goblin
