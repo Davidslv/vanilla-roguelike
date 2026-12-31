@@ -93,9 +93,14 @@ module Vanilla
     end
 
     # --- System Management ---
+    # Systems run in priority order. Systems with equal priority run in the
+    # order they were added: sort_by is not stable, so the insertion index
+    # breaks ties.
     def add_system(system, priority = 0)
       @systems << [system, priority]
-      @systems.sort_by! { |_system, system_priority| system_priority }
+      @systems = @systems.each_with_index
+                         .sort_by { |(_system, system_priority), index| [system_priority, index] }
+                         .map(&:first)
       system
     end
 

@@ -262,6 +262,14 @@ RSpec.describe Vanilla::World do
 
         expect(world.systems).to eq([[system2, 5], [system1, 10]])
       end
+
+      it 'keeps insertion order between systems of equal priority' do
+        systems = Array.new(40) { |i| [Object.new, i % 3] }
+        systems.each { |system, priority| world.add_system(system, priority) }
+
+        expected = systems.each_with_index.sort_by { |(_system, priority), index| [priority, index] }.map(&:first)
+        expect(world.systems).to eq(expected)
+      end
     end
   end
 

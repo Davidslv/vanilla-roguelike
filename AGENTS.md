@@ -48,7 +48,7 @@ bundle exec ruby scripts/record_tape.rb --all                        # after int
 
 ## System order
 
-Systems run each turn in priority order (order between equal priorities is not guaranteed), as registered in `Game#setup_world` (`lib/vanilla/game.rb`). `spec/support/headless_game.rb` mirrors the same list. A spec checks this table against `game.rb`.
+Systems run each turn in priority order (equal priorities run in the order they are added), as registered in `Game#setup_world` (`lib/vanilla/game.rb`). `spec/support/headless_game.rb` mirrors the same list. A spec checks this table against `game.rb`.
 
 | Priority | System |
 |---|---|
