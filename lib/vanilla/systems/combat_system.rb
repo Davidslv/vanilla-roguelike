@@ -15,12 +15,13 @@ module Vanilla
         # Combat is processed via commands, not in update loop
       end
 
-      # Calculate damage based on attacker's attack_power and defender's defense
-      # @param attacker_combat [CombatComponent] The attacker's combat component
-      # @param defender_combat [CombatComponent] The defender's combat component
+      # Calculate damage from effective attack and defense, which include
+      # the modifiers of equipped items (Vanilla::Equipment)
+      # @param attacker [Entity] The attacking entity
+      # @param defender [Entity] The defending entity
       # @return [Integer] The damage amount (minimum 1)
-      def calculate_damage(attacker_combat, defender_combat)
-        damage = attacker_combat.attack_power - defender_combat.defense
+      def calculate_damage(attacker, defender)
+        damage = Vanilla::Equipment.effective_attack(attacker) - Vanilla::Equipment.effective_defense(defender)
         [damage, 1].max
       end
 
@@ -115,7 +116,7 @@ module Vanilla
         hit = rand < attacker_combat.accuracy
 
         if hit
-          damage = calculate_damage(attacker_combat, target_combat)
+          damage = calculate_damage(attacker, target)
           apply_damage(target, damage, attacker)
           check_death(target, attacker)
           @logger.info("[CombatSystem] #{attacker.id} hit #{target.id} for #{damage} damage")
