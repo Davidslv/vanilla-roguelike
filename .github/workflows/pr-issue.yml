@@ -1,0 +1,32 @@
+name: Linked issue
+# Every pull request must close an open issue labelled `accepted`
+# (CONTRIBUTING.md, "Before you start"). The repository owner and bots skip it.
+#
+# pull_request_target runs this workflow from main, never from the PR's code,
+# so a PR can't change the check. Only scripts/check_pr_issue.rb from main
+# runs, and the token is read-only.
+on:
+  pull_request_target:
+    types: [opened, edited, reopened, synchronize]
+
+permissions:
+  issues: read
+  pull-requests: read
+
+jobs:
+  linked-issue:
+    name: Closes an accepted issue
+    runs-on: ubuntu-latest
+    steps:
+    - name: Checkout main
+      uses: actions/checkout@v7
+
+    - name: Set up Ruby
+      uses: ruby/setup-ruby@v1
+      with:
+        ruby-version: '3.4'
+
+    - name: Check the linked issue
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      run: ruby scripts/check_pr_issue.rb

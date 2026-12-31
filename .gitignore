@@ -21,3 +21,6 @@ current_diff.diff
 
 # Written by the game
 morgue/
+
+# Written by scripts/record_session.rb
+tmp/
