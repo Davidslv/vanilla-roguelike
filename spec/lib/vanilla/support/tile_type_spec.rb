@@ -16,6 +16,8 @@ RSpec.describe Vanilla::Support::TileType do
                                              '|',  # VERTICAL_WALL
                                              '$',  # GOLD
                                              'D',  # DRAGON
+                                             ')',  # WEAPON
+                                             '[',  # ARMOR
                                            ])
     end
   end

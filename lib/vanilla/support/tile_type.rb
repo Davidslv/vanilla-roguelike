@@ -13,7 +13,9 @@ module Vanilla
         STAIRS  = '%'.freeze,
         VERTICAL_WALL = '|'.freeze,
         GOLD = '$'.freeze,
-        DRAGON = 'D'.freeze
+        DRAGON = 'D'.freeze,
+        WEAPON = ')'.freeze,
+        ARMOR = '['.freeze
       ].freeze
 
       def self.values
@@ -34,7 +36,7 @@ module Vanilla
         # tile to attack it, and a hunting monster steps onto the PLAYER's tile
         # to reach them (which triggers the combat menu via collision). Both
         # actor tiles are therefore walkable.
-        [MONSTER, PLAYER, EMPTY, FLOOR, DOOR, STAIRS, GOLD].include?(tile)
+        [MONSTER, PLAYER, EMPTY, FLOOR, DOOR, STAIRS, GOLD, WEAPON, ARMOR].include?(tile)
       end
 
       # Check if the tile is a wall type (blocks movement)
