@@ -125,4 +125,22 @@ RSpec.describe Vanilla::Equipment do
       end
     end
   end
+
+  describe '.drop_for' do
+    it 'picks only from items found at or above the depth' do
+      picks = (0...100).map { |i| described_class.drop_for(1, i / 100.0) }.uniq
+      expect(picks).to contain_exactly(:dagger, :mace, :leather_armor)
+    end
+
+    it 'adds the deeper items as the depth grows' do
+      picks = (0...100).map { |i| described_class.drop_for(5, i / 100.0) }.uniq
+      expect(picks).to match_array(described_class::EQUIPMENT.keys)
+    end
+
+    it 'favours weaker tiers' do
+      picks = (0...1000).map { |i| described_class.drop_for(5, i / 1000.0) }.tally
+      expect(picks[:dagger]).to be > picks[:long_sword]
+      expect(picks[:long_sword]).to be > picks[:two_handed_sword]
+    end
+  end
 end

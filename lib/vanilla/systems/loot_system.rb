@@ -5,14 +5,17 @@ require_relative 'system'
 module Vanilla
   module Systems
     class LootSystem < System
+      EQUIPMENT_CHANCE = 0.1
+
       def initialize(world)
         super(world)
         @logger = Vanilla::Logger.instance
       end
 
       # Generate loot when a monster dies
+      # @param depth [Integer] the current level, which gates the equipment that can drop
       # @return [Hash] Loot hash with :gold (Integer) and :items (Array) keys
-      def generate_loot
+      def generate_loot(depth: 1)
         loot = { gold: 0, items: [] }
 
         # 90% chance for gold (1-10 coins)
@@ -23,6 +26,11 @@ module Vanilla
         # 30% chance for apple
         if rand < 0.3
           loot[:items] << create_apple
+        end
+
+        # 10% chance for one piece of equipment found at this depth
+        if rand < EQUIPMENT_CHANCE
+          loot[:items] << Vanilla::Equipment.build(Vanilla::Equipment.drop_for(depth, rand))
         end
 
         @logger.debug("[LootSystem] Generated loot: #{loot[:gold]} gold, #{loot[:items].size} items")

@@ -101,6 +101,41 @@ RSpec.describe Vanilla::Systems::LootSystem do
     end
   end
 
+  describe 'equipment drops' do
+    def equipment_in(loot)
+      loot[:items].select { |item| item.has_component?(:equippable) }
+    end
+
+    # Rolls in order: gold chance, gold amount, apple chance, equipment chance, equipment pick.
+    it 'drops one piece of equipment when the equipment roll is under 10%' do
+      allow(system).to receive(:rand).and_return(0.95, 0.95, 0.05, 0.0)
+      expect(equipment_in(system.generate_loot(depth: 1)).size).to eq(1)
+    end
+
+    it 'drops no equipment when the equipment roll is 10% or more' do
+      allow(system).to receive(:rand).and_return(0.95, 0.95, 0.1, 0.0)
+      expect(equipment_in(system.generate_loot(depth: 1))).to be_empty
+    end
+
+    it 'drops equipment about 10% of the time' do
+      srand(1234)
+      drops = Array.new(2000) { equipment_in(system.generate_loot(depth: 5)).size }.sum
+      expect(drops).to be_between(150, 250)
+    end
+
+    it 'never drops an item deeper than the current level at depth 1' do
+      srand(1234)
+      names = Array.new(1000) { equipment_in(system.generate_loot(depth: 1)).map(&:name) }.flatten.uniq
+      expect(names).to contain_exactly('Dagger', 'Mace', 'Leather Armor')
+    end
+
+    it 'can drop the two-handed sword from depth 5' do
+      srand(1234)
+      names = Array.new(3000) { equipment_in(system.generate_loot(depth: 5)).map(&:name) }.flatten.uniq
+      expect(names).to include('Two-Handed Sword', 'Long Sword', 'Chain Mail')
+    end
+  end
+
   describe '#create_apple' do
     it 'creates an apple entity with consumable component' do
       apple = system.create_apple

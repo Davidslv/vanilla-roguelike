@@ -11,7 +11,8 @@ module Vanilla
     ARMOR = { item_type: :armor, character: Vanilla::Support::TileType::ARMOR, color: :blue }.freeze
 
     # Every piece of equipment the dungeon can hold. from_level is the
-    # shallowest depth it can be found at.
+    # shallowest depth it can be found at. Deeper tiers drop less often:
+    # the drop weight comes from TIER_WEIGHTS by from_level.
     EQUIPMENT = {
       dagger: { name: 'Dagger', slot: :right_hand, modifiers: { attack: 2 }, from_level: 1, **WEAPON },
       mace: { name: 'Mace', slot: :right_hand, modifiers: { attack: 3 }, from_level: 1, **WEAPON },
@@ -21,6 +22,9 @@ module Vanilla
       leather_armor: { name: 'Leather Armor', slot: :body, modifiers: { defense: 2 }, from_level: 1, **ARMOR },
       chain_mail: { name: 'Chain Mail', slot: :body, modifiers: { defense: 4 }, from_level: 3, **ARMOR }
     }.freeze
+
+    # Drop weight by from_level. Weaker tiers are more common.
+    TIER_WEIGHTS = { 1 => 4, 3 => 2, 5 => 1 }.freeze
 
     # Equipping into a slot also takes off whatever is in these slots.
     # A two-handed weapon needs both hands; a one-handed weapon ends two-handed grip.
@@ -46,6 +50,20 @@ module Vanilla
                                                                       stat_modifiers: row[:modifiers].dup))
       item.add_component(Vanilla::Components::RenderComponent.new(character: row[:character], color: row[:color]))
       item
+    end
+
+    # Pick which equipment drops at a depth.
+    # @param depth [Integer] the current level
+    # @param roll [Float] a number in 0...1 from the global seed
+    # @return [Symbol] a key of EQUIPMENT found at or above the depth
+    def drop_for(depth, roll)
+      eligible = EQUIPMENT.select { |_, row| row[:from_level] <= depth }
+      target = roll * eligible.sum { |_, row| TIER_WEIGHTS.fetch(row[:from_level]) }
+      eligible.each do |key, row|
+        target -= TIER_WEIGHTS.fetch(row[:from_level])
+        return key if target.negative?
+      end
+      eligible.keys.last
     end
 
     # @param slot [Symbol] the slot being equipped
