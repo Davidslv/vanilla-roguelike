@@ -78,15 +78,15 @@ module Vanilla
     # @return [Vanilla::Commands::Command] The command to execute
     def process_command(key, entity)
       case key
-      when 'k'
+      when 'k', "\e[A" # arrow keys too (#195)
         @logger.info("[InputHandler] User attempting to move NORTH")
         Commands::MoveCommand.new(entity, :north)
-      when 'j'
+      when 'j', "\e[B"
         Commands::MoveCommand.new(entity, :south)
-      when 'l'
+      when 'l', "\e[C"
         @logger.info("[InputHandler] User attempting to move EAST")
         Commands::MoveCommand.new(entity, :east)
-      when 'h'
+      when 'h', "\e[D"
         @logger.info("[InputHandler] User attempting to move WEST")
         Commands::MoveCommand.new(entity, :west)
       when 'm'
