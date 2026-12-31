@@ -6,6 +6,7 @@ body:
     attributes:
       value: |
         Thanks for reporting. A seed makes most game bugs reproducible: it is printed at the top of the screen.
+        Want to fix it yourself? Say so below and wait for the `accepted` label before opening a pull request.
   - type: textarea
     id: what-happened
     attributes:

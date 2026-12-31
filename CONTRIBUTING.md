@@ -4,11 +4,16 @@ Thanks for helping. Vanilla is maintained by one person in spare time, so this p
 
 ## Before you start
 
-- **Bug fix or small improvement:** open a pull request directly. Link the issue if there is one.
-- **New feature or larger change:** open a [feature request](https://github.com/Davidslv/vanilla-roguelike/issues/new?template=feature_request.yml) first and wait for a reply. Big features get a written proposal in [`docs/proposals/`](docs/proposals/) (numbered, e.g. `013_<name>_proposal.md`) before code. See [012](docs/proposals/archive/012_end_to_end_playability_testing_proposal.md) for the shape.
-- **Question:** see [SUPPORT.md](SUPPORT.md).
+**Every pull request starts with an issue.** The change is agreed in the issue before anyone writes code, so nobody spends a weekend on a PR that doesn't fit the game or the book.
 
-This saves you writing code for a change that does not fit the game or the book it accompanies.
+1. **Open an issue, or find an open one.** Use the [bug report](https://github.com/Davidslv/vanilla-roguelike/issues/new?template=bug_report.yml) or [feature request](https://github.com/Davidslv/vanilla-roguelike/issues/new?template=feature_request.yml) form.
+2. **Discuss it there.** When it's ready to build, the maintainer adds the **`accepted`** label.
+3. **Then open the PR**, with `Closes #N` in the description.
+
+A check called **Linked issue** runs on every PR. It fails unless the description closes an open issue labelled `accepted`. Edit the description and it runs again. The maintainer's own PRs and Dependabot's skip it.
+
+- **Big features:** these also get a written proposal in [`docs/proposals/`](docs/proposals/) (numbered, e.g. `013_<name>_proposal.md`) before code, once the issue is accepted. See [012](docs/proposals/archive/012_end_to_end_playability_testing_proposal.md) for the shape.
+- **Questions:** see [SUPPORT.md](SUPPORT.md).
 
 ## Set up
 

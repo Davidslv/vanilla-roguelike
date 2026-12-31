@@ -1,6 +1,11 @@
+Closes #
+
+<!-- Required: the open issue this PR closes, labelled `accepted` by the maintainer.
+     No issue yet? Open one and discuss it first. See CONTRIBUTING.md, "Before you start". -->
+
 ## What and why
 
-<!-- What this changes and why. Link the issue: Closes #N -->
+<!-- What this changes and why. -->
 
 ## Expected behaviour
 
@@ -54,6 +59,7 @@ A screenshot or video is fine too. Docs-only or refactor PRs with no visible cha
 
 ## Checklist
 
+- [ ] Closes an open issue labelled `accepted`
 - [ ] `bundle exec rspec` passes
 - [ ] `bundle exec rubocop` passes, with no new entries in `.rubocop_todo.yml`
 - [ ] A bug fix includes a spec that fails without the fix

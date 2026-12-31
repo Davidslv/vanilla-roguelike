@@ -6,7 +6,7 @@ body:
     attributes:
       value: |
         Vanilla is a small roguelike that teaches ECS in plain Ruby. Features that keep the code readable are the best fit.
-        Larger features are written up as a proposal in `docs/proposals/` before code. Please wait for a reply here before starting.
+        Larger features are written up as a proposal in `docs/proposals/` before code. Please wait for the `accepted` label here before starting: pull requests need an accepted issue.
   - type: textarea
     id: problem
     attributes:
