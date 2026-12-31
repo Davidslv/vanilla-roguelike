@@ -57,13 +57,22 @@ module Vanilla
       end
 
       # --- Core Lifecycle Methods ---
+      # Adds the panel's rows to the renderer's frame (#237). With no renderer
+      # (some specs), prints them.
       def render(renderer, selection_mode = false)
+        rows = lines(selection_mode)
+        renderer ? renderer.write_lines(rows) : puts(rows)
+      end
+
+      # @return [Array<String>] the panel, top border to bottom border
+      def lines(selection_mode = false)
+        rows = []
         # Adjust the width to account for borders (| on each side), so the content fits inside
         # Currently this is manually set to 5 to account for the borders and padding.
         width_adjusted = @width - 5
 
         # Draw the top border: a + followed by dashes (e.g., +------+) to frame the panel
-        puts "+#{'-' * width_adjusted}+"
+        rows << "+#{'-' * width_adjusted}+"
 
         # Get the current game turn (e.g., 42) to show in the header
         turn = Vanilla.game_turn
@@ -77,7 +86,7 @@ module Vanilla
         padding = width_adjusted - header.length - 1
 
         # Draw the header line, e.g., "| Messages (Turn 42):    |" (padded with spaces)
-        puts "| #{header}#{' ' * padding}|"
+        rows << "| #{header}#{' ' * padding}|"
 
         # Determine how many messages to show: reduce height by 2 (for header and bottom border),
         # or by 3 if in selection mode (to make room for options)
@@ -85,22 +94,22 @@ module Vanilla
 
         # The most recent messages, newest first, wrapped at word boundaries
         # (#171) and limited to the visible line count
-        message_lines(visible_message_count, width_adjusted - 1).each { |text| puts panel_line(text, width_adjusted) }
+        message_lines(visible_message_count, width_adjusted - 1).each { |text| rows << panel_line(text, width_adjusted) }
 
         # If in selection mode, show a menu of options for the player to choose from
         if selection_mode
           # Draw a separator line for the options section, e.g., "| Options:    |"
-          puts panel_line('Options:', width_adjusted)
+          rows << panel_line('Options:', width_adjusted)
 
           # Check if there are any options to display
           if @message_log.options.empty?
             # If no options, show a message indicating how to close the menu
-            puts panel_line("No options available, press 'm' to close", width_adjusted)
+            rows << panel_line("No options available, press 'm' to close", width_adjusted)
           else
             # For each option, draw a line with the option key and content
             @message_log.options.each do |opt|
               # Format the option, e.g., "[1] Attack Monster", truncated to fit
-              puts panel_line("[#{opt[:key]}] #{opt[:content]}", width_adjusted)
+              rows << panel_line("[#{opt[:key]}] #{opt[:content]}", width_adjusted)
             end
 
             # Check if this is a combat collision or loot drop (player must make a decision)
@@ -114,13 +123,14 @@ module Vanilla
 
             # Only show "Close Menu" option if NOT a combat collision or loot drop
             unless is_combat_collision || is_loot_drop
-              puts panel_line("[m] #{I18n.t('menu.close')}", width_adjusted)
+              rows << panel_line("[m] #{I18n.t('menu.close')}", width_adjusted)
             end
           end
         end
 
         # Draw the bottom border, matching the top: +------+
-        puts "+#{'-' * width_adjusted}+"
+        rows << "+#{'-' * width_adjusted}+"
+        rows
       end
 
       def cleanup

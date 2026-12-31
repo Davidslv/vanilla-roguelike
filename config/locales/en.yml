@@ -108,6 +108,10 @@ en:
     press_any_key: "Press any key to exit."
     morgue_written: "Morgue file: %{path}"
 
+  # Printed on the main screen after the game ends (#237).
+  farewell:
+    replay: "Play this dungeon again: ./bin/play.rb --seed=%{seed}"
+
   high_scores:
     title: "High scores"
     row: "%{rank}. %{score} points  floor %{depth}  %{gold} gold  seed %{seed}"
