@@ -60,10 +60,20 @@ RSpec.describe 'Turns', type: :integration do
   end
 
   it 'costs nothing to toggle field of view, press an unknown key, or open and close the menu' do
-    %w[f z m m].each { |key| game.press(key) }
+    %w[f x m m].each { |key| game.press(key) }
 
     expect(turns_ended).to eq(0)
     expect(game.turn).to eq(0)
+  end
+
+  it 'costs one turn to rest with . or z (#191)' do
+    position = game.player_position
+    game.press('.')
+    game.press('z')
+
+    expect(turns_ended).to eq(2)
+    expect(game.turn).to eq(2)
+    expect(game.player_position).to eq(position)
   end
 
   it 'costs one turn to step into a monster and one more to attack it' do
