@@ -66,11 +66,15 @@ module Vanilla
           # Handle combat callbacks specially
           case option[:callback]
           when :attack_monster
-            handle_attack_monster_callback
-            # Don't exit selection mode yet - let combat happen first
-            # Selection mode will be exited when combat ends (in handle_combat_death)
+            attacked = handle_attack_monster_callback
             clear_previous_combat_options
-            @logger.info("[MessageSystem] Selected attack option, combat will start")
+            # Valid combat manages selection mode itself (including any loot menu).
+            # A stale encounter cannot produce those combat events.
+            if attacked
+              @logger.info("[MessageSystem] Selected attack option, combat started")
+            elsif @manager.selection_mode?
+              @manager.toggle_selection_mode
+            end
           when :run_away_from_monster
             handle_run_away_callback
             # Run away completes immediately, so exit selection mode
@@ -108,7 +112,7 @@ module Vanilla
       end
 
       def handle_attack_monster_callback
-        return unless @last_collision_data
+        return false unless @last_collision_data
 
         player = @world.get_entity(@last_collision_data[:entity_id])
         monster = @world.get_entity(@last_collision_data[:other_entity_id])
@@ -117,7 +121,7 @@ module Vanilla
         unless player && monster
           @logger.warn("[MessageSystem] Cannot attack: player or monster no longer exists. Clearing collision data.")
           @last_collision_data = nil
-          return
+          return false
         end
 
         # Verify entities are still at the same position (player might have moved)
@@ -128,7 +132,7 @@ module Vanilla
                player_pos.column == monster_pos.column
           @logger.warn("[MessageSystem] Cannot attack: player and monster are no longer at the same position. Clearing collision data.")
           @last_collision_data = nil
-          return
+          return false
         end
 
         # Create and execute attack command immediately
@@ -142,6 +146,7 @@ module Vanilla
         
         # Update message system to process any queued messages
         update(nil)
+        true
       end
 
       def handle_run_away_callback

@@ -111,6 +111,39 @@ RSpec.describe HeadlessGame, type: :integration do
       expect(death_events.map { |e| e.data[:entity_id] }).to include(monster.id)
     end
 
+    [:removed, :moved, :missing_position].each do |stale_target|
+      it "dismisses the Fight/Run menu without spending a turn when the monster is #{stale_target}" do
+        game.start
+        remove_monsters(game)
+        original_cell = game.player_position
+        key, monster = stage_adjacent_monster(game)
+        game.press(key)
+        expect(game.selection_mode?).to be(true)
+        expect(game.message_system.valid_menu_option?('1')).to be(true)
+
+        case stale_target
+        when :removed
+          game.world.remove_entity(monster.id)
+          game.current_level.remove_entity(monster)
+        when :moved
+          monster.get_component(:position).set_position(*original_cell)
+        when :missing_position
+          monster.remove_component(:position)
+        end
+
+        turn = game.turn
+        game.press('1')
+
+        expect(game.selection_mode?).to be(false)
+        expect(['1', '2'].any? { |option| game.message_system.valid_menu_option?(option) }).to be(false)
+        expect(game.turn).to eq(turn)
+        expect(game.events(:combat_attack)).to be_empty
+
+        game.press('.')
+        expect(game.turn).to eq(turn + 1)
+      end
+    end
+
     it 'clears the menu when the run key is pressed' do
       game.start
       remove_monsters(game)
