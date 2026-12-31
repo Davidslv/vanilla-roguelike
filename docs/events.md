@@ -112,6 +112,16 @@
 - **Description**: A starving entity lost health
 - **Data**: { entity_id: String, damage: Integer, current_health: Integer }
 
+### EXPERIENCE_GAINED
+- **Type**: `experience_gained`
+- **Description**: A kill earned the killer experience points
+- **Data**: { killer_id: String, victim_id: String, xp: Integer }
+
+### LEVEL_UP
+- **Type**: `level_up`
+- **Description**: An entity reached a new experience level
+- **Data**: { entity_id: String, level: Integer }
+
 ### PLAYER_DIED
 - **Type**: `player_died`
 - **Description**: The player died and the game is over

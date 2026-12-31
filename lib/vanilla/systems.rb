@@ -34,5 +34,6 @@ module Vanilla
     require_relative 'systems/equipment_system'
     require_relative 'systems/loot_system'
     require_relative 'systems/hunger_system'
+    require_relative 'systems/progression_system'
   end
 end

@@ -158,6 +158,25 @@ RSpec.describe Vanilla::Systems::CombatSystem do
       system.check_death(entity)
     end
 
+    context 'when the killed entity is worth XP (#182)' do
+      let(:killer) { Vanilla::Entities::Entity.new }
+
+      before { entity.add_component(Vanilla::Components::ExperienceComponent.new(xp_value: 5)) }
+
+      it 'emits experience_gained with the XP value and the killer' do
+        system.check_death(entity, killer)
+
+        expect(world).to have_received(:emit_event)
+          .with(:experience_gained, { killer_id: killer.id, victim_id: entity.id, xp: 5 })
+      end
+
+      it 'emits nothing when there is no killer' do
+        system.check_death(entity)
+
+        expect(world).not_to have_received(:emit_event).with(:experience_gained, anything)
+      end
+    end
+
     context 'when the player dies' do
       let(:killer) { Vanilla::Entities::Entity.new }
 

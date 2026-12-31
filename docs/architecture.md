@@ -186,6 +186,7 @@ Systems contain the logic that operates on entities with specific component comb
 | 3.6 | ItemDropSystem | Puts a dropped item on the floor (via `DropItemCommand`) |
 | 4 | MonsterSystem | Spawns and despawns monsters |
 | 4.5 | HungerSystem | Food clock: one food per turn, starvation damage and death |
+| 4.6 | ProgressionSystem | Adds XP from kills and levels up on doubling thresholds |
 | 5 | MessageSystem | Message log and option menus |
 | 10 | RenderSystem | Draws the frame |
 

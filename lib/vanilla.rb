@@ -45,6 +45,7 @@ module Vanilla
   require_relative 'vanilla/factions'
   require_relative 'vanilla/hunger'
   require_relative 'vanilla/equipment'
+  require_relative 'vanilla/progression'
 
   # event system
   require_relative 'vanilla/events'
