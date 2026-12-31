@@ -120,13 +120,9 @@ module Vanilla
           return
         end
 
-        # Verify entities are still at the same position (player might have moved)
-        player_pos = player.get_component(:position)
-        monster_pos = monster.get_component(:position)
-        unless player_pos && monster_pos && 
-               player_pos.row == monster_pos.row && 
-               player_pos.column == monster_pos.column
-          @logger.warn("[MessageSystem] Cannot attack: player and monster are no longer at the same position. Clearing collision data.")
+        # A bump leaves the two on neighbouring cells (#229). Check they still are.
+        unless adjacent?(player, monster)
+          @logger.warn("[MessageSystem] Cannot attack: player and monster are no longer next to each other. Clearing collision data.")
           @last_collision_data = nil
           return
         end
@@ -699,6 +695,15 @@ module Vanilla
             @logger.debug("[MessageSystem] Cleared options from previous combat collision message")
           end
         end
+      end
+
+      # Whether two entities stand on neighbouring cells (or the same one).
+      def adjacent?(first, second)
+        a = first.get_component(:position)
+        b = second.get_component(:position)
+        return false unless a && b
+
+        (a.row - b.row).abs + (a.column - b.column).abs <= 1
       end
 
       # Identify the player and monster in a colliding pair, regardless of which

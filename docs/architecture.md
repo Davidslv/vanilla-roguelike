@@ -178,9 +178,9 @@ Systems contain the logic that operates on entities with specific component comb
 | 1 | InputSystem | Blocks on one keypress, turns it into a command |
 | 2 | MovementSystem | Moves entities |
 | 2.5 | FOVSystem | Recomputes what the player can see |
-| 2.6 | MonsterAISystem | Monsters pursue visible hostiles |
+| 2.6 | MonsterAISystem | On `turn_ended`, after the player acts: monsters step toward visible hostiles |
 | 3 | CombatSystem | Resolves attacks and deaths |
-| 3 | CollisionSystem | Detects entities sharing a cell |
+| 3 | CollisionSystem | Detects the player reaching stairs or items. Creatures never share a cell: `MovementSystem` turns a move into another creature into a bump |
 | 3 | LootSystem | Drops loot from dead monsters |
 | 3.5 | ItemUseSystem | Applies an item's effects when the player uses it (via `UseItemCommand`) |
 | 3.6 | ItemDropSystem | Puts a dropped item on the floor (via `DropItemCommand`) |

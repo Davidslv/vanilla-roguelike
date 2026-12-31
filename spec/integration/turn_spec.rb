@@ -76,7 +76,7 @@ RSpec.describe 'Turns', type: :integration do
     expect(game.player_position).to eq(position)
   end
 
-  it 'costs one turn to step into a monster and one more to attack it' do
+  it 'costs no turn to bump a monster and one to attack it' do
     target = player_cell.public_send(open_direction)
     goblin = Vanilla::EntityFactory.create_monster('goblin', target.row, target.column, 1, 1)
     goblin.remove_component(:movement)
@@ -84,8 +84,9 @@ RSpec.describe 'Turns', type: :integration do
     game.current_level.add_entity(goblin)
 
     game.press(keys.fetch(open_direction))
-    game.press('1')
+    expect(turns_ended).to eq(0) # the bump only opens the Fight/Run menu
 
-    expect(turns_ended).to eq(2)
+    game.press('1')
+    expect(turns_ended).to eq(1)
   end
 end

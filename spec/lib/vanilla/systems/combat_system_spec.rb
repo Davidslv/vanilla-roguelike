@@ -3,7 +3,7 @@
 require 'spec_helper'
 
 RSpec.describe Vanilla::Systems::CombatSystem do
-  let(:world) { instance_double('Vanilla::World') }
+  let(:world) { instance_double(Vanilla::World, current_level: nil) }
   let(:system) { described_class.new(world) }
   let(:logger) { instance_double('Vanilla::Logger') }
 

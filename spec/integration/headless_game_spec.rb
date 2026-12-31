@@ -81,15 +81,15 @@ RSpec.describe HeadlessGame, type: :integration do
   end
 
   describe 'the Fight/Run menu' do
-    it 'raises the menu when the player walks into a monster' do
+    it 'raises the menu when the player bumps into a monster, and the player stays put' do
       game.start
       remove_monsters(game)
-      key, monster = stage_adjacent_monster(game)
+      start = game.player_position
+      key, = stage_adjacent_monster(game)
 
       game.press(key)
 
-      monster_position = monster.get_component(:position)
-      expect(game.player_position).to eq([monster_position.row, monster_position.column])
+      expect(game.player_position).to eq(start)
       expect(game.selection_mode?).to be(true)
       expect(game.message_system.valid_menu_option?('1')).to be(true)
       expect(game.message_system.valid_menu_option?('2')).to be(true)

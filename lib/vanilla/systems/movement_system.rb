@@ -54,6 +54,9 @@ module Vanilla
         @logger.debug("Target cell: #{target_cell ? "[#{target_cell.row}, #{target_cell.column}] Tile: #{target_cell.tile}" : 'nil'}")
         return false unless target_cell && can_move_to?(current_cell, target_cell, direction)
 
+        occupant = creature_at(target_cell, entity)
+        return bump(entity, occupant, target_cell) if occupant
+
         old_position = { row: position.row, column: position.column }
         old_cell = grid[old_position[:row], old_position[:column]]
         old_cell.tile = Vanilla::Support::TileType::EMPTY
@@ -84,6 +87,34 @@ module Vanilla
       end
 
       private
+
+      # Creatures block each other: two never share a cell (#229).
+      # @return [Entity, nil] the player or monster standing on the cell
+      def creature_at(cell, mover)
+        entities_with(:position).find do |other|
+          next false if other.id == mover.id
+          next false unless other.has_tag?(:player) || other.has_tag?(:monster)
+
+          position = other.get_component(:position)
+          position.row == cell.row && position.column == cell.column
+        end
+      end
+
+      # Moving into a creature is a bump, decided before anyone moves. A
+      # hostile bump emits entities_collided, which opens the Fight/Run menu.
+      # Nobody moves either way.
+      # @return [false]
+      def bump(mover, occupant, cell)
+        if Vanilla::Factions.hostile?(mover, occupant) || Vanilla::Factions.hostile?(occupant, mover)
+          @logger.info("[MovementSystem] #{mover.id} bumped into #{occupant.id} at [#{cell.row}, #{cell.column}]")
+          emit_event(:entities_collided, {
+                       entity_id: mover.id,
+                       other_entity_id: occupant.id,
+                       position: { row: cell.row, column: cell.column }
+                     })
+        end
+        false
+      end
 
       def can_process?(entity)
         result = entity.has_component?(:position) && entity.has_component?(:movement) && entity.has_component?(:render)
