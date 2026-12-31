@@ -154,8 +154,9 @@ Same seed and map, 57 columns wide, which is under the 80 characters XAG 101 sug
 **Exploring**
 
 ```
-Vanilla   Depth 1   Turn 14                 seed 1924...6675
+Vanilla   Depth 1   Turn 14
 HP 100/100   Gold 0   Lv 1 (XP 0/10)   Not hungry
+Seed 192443229114273934045147824572330136675
 
 +---+---+---+---+---+---+---+---+---+---+---+---+---+---+
 |                         @   M                         |
@@ -168,7 +169,7 @@ HP 100/100   Gold 0   Lv 1 (XP 0/10)   Not hungry
 move hjkl/arrows   i items   p messages   t status   ? help
 ```
 
-- **Status line:** one label word per value. HP adds `(low)` at 50% or below and `(critical)` at 25% or below.
+- **Status line:** one label word per value. HP adds `(low)` at 50% or below and `(critical)` at 25% or below. The seed has its own line, whole, so 39 digits never wrap; a shortened seed can't replay a game. Shipped in #247.
 - **Messages:** the last 5, oldest at the top so the newest sits next to the prompt. This turn's lines start with `>`.
 - **Hint line:** always the bottom line, and it lists only the keys that work on this screen (XAG 114).
 
@@ -207,8 +208,9 @@ move hjkl/arrows   i items   p messages   t status   ? help
 **Inventory (`i`), full screen with sections**
 
 ```
-Vanilla   Depth 1   Turn 15                 seed 1924...6675
+Vanilla   Depth 1   Turn 15
 HP 99/100   Gold 10   Lv 1 (XP 3/10)   Not hungry
+Seed 192443229114273934045147824572330136675
 
 Inventory 8/20      < All | Weapons | Armour | Potions | Scrolls >
 
