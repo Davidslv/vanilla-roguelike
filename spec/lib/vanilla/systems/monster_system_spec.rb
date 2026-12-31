@@ -36,4 +36,29 @@ RSpec.describe Vanilla::Systems::MonsterSystem do
       expect(counts.size).to be > 1
     end
   end
+
+  # Regression for #209: a hit that didn't kill a monster took its damage off
+  # twice, once in CombatSystem#apply_damage and again here on combat_damage.
+  describe 'with combat damage' do
+    let(:world) { Vanilla::World.new }
+    let(:goblin) { Vanilla::EntityFactory.create_monster('goblin', 0, 1, 50, 5) }
+    let(:combat_system) { Vanilla::Systems::CombatSystem.new(world) }
+
+    before do
+      Vanilla::ServiceRegistry.register(:event_manager, Vanilla::Events::EventManager.new(store_config: { file: false }))
+      world.add_entity(player)
+      world.add_entity(goblin)
+      world.add_system(combat_system, 3)
+      world.add_system(system, 4)
+    end
+
+    after { Vanilla::ServiceRegistry.clear }
+
+    it 'leaves the health change to CombatSystem, so a 5-damage hit costs 5 HP' do
+      combat_system.apply_damage(goblin, 5, player)
+      world.send(:process_events)
+
+      expect(goblin.get_component(:health).current_health).to eq(45)
+    end
+  end
 end
