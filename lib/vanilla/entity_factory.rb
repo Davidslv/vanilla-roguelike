@@ -19,6 +19,7 @@ module Vanilla
       player.add_component(Vanilla::Components::CombatComponent.new(attack_power: 10, defense: 2, accuracy: 0.8))
       player.add_component(Vanilla::Components::InventoryComponent.new(max_size: 20))
       player.add_component(Vanilla::Components::NutritionComponent.new)
+      player.add_component(Vanilla::Components::ExperienceComponent.new)
       player.add_component(Vanilla::Components::CurrencyComponent.new(0, :gold))
       player.add_component(Vanilla::Components::VisibilityComponent.new(vision_radius: 3))
       player.add_component(Vanilla::Components::FactionComponent.new(faction_id: Vanilla::Factions::HERO, hostile_to: [Vanilla::Factions::MONSTER]))
@@ -43,7 +44,8 @@ module Vanilla
       stairs
     end
 
-    def self.create_monster(type, row, column, health, damage)
+    # @param xp_value [Integer] XP the killer earns (see MonsterSystem.xp_value)
+    def self.create_monster(type, row, column, health, damage, xp_value: 1)
       monster = Vanilla::Entities::Entity.new
       monster.name = type.capitalize
       monster.add_tag(:monster)
@@ -52,6 +54,7 @@ module Vanilla
       monster.add_component(Vanilla::Components::HealthComponent.new(max_health: health))
       monster.add_component(Vanilla::Components::CombatComponent.new(attack_power: damage, defense: 1, accuracy: 0.7))
       monster.add_component(Vanilla::Components::FactionComponent.new(faction_id: Vanilla::Factions::MONSTER, hostile_to: [Vanilla::Factions::HERO]))
+      monster.add_component(Vanilla::Components::ExperienceComponent.new(xp_value: xp_value))
       # Movement lets MonsterAISystem drive the monster via MovementSystem#move;
       # visibility lets FOVSystem compute the monster's line of sight so it only
       # hunts targets it can actually see.

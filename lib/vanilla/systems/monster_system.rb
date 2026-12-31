@@ -9,7 +9,26 @@ module Vanilla
         3 => 6,
         4 => 8
       }.freeze
+
+      # XP a kill is worth at dungeon level 1, by type (#181). Each dungeon
+      # level deeper adds XP_PER_LEVEL, as monsters there are tougher.
+      BASE_XP = {
+        'goblin' => 2,
+        'orc' => 3,
+        'troll' => 5,
+        'ogre' => 8
+      }.freeze
+      DEFAULT_BASE_XP = 1
+      XP_PER_LEVEL = 1
+
       attr_reader :monsters
+
+      # @param monster_type [String]
+      # @param level [Integer] the dungeon level
+      # @return [Integer] XP a kill of this monster is worth
+      def self.xp_value(monster_type, level)
+        BASE_XP.fetch(monster_type, DEFAULT_BASE_XP) + (XP_PER_LEVEL * (level - 1))
+      end
 
       def initialize(world, player:, logger: nil)
         super(world)
@@ -123,7 +142,8 @@ module Vanilla
           damage += 3
         end
 
-        monster = Vanilla::EntityFactory.create_monster(monster_type, cell.row, cell.column, health, damage)
+        monster = Vanilla::EntityFactory.create_monster(monster_type, cell.row, cell.column, health, damage,
+                                                        xp_value: self.class.xp_value(monster_type, level))
         cell.tile = Vanilla::Support::TileType::MONSTER
         @monsters << monster
         @world.add_entity(monster) # Add to World entities, Level sync happens later
