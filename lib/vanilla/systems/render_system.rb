@@ -27,7 +27,7 @@ module Vanilla
         current_difficulty = @world.current_level&.difficulty || @difficulty
 
         # Set game info (seed and difficulty)
-        @renderer.set_game_info(seed: @seed, difficulty: current_difficulty)
+        @renderer.set_game_info(seed: @seed, difficulty: current_difficulty, turn: @world.turn)
 
         # Get player health
         player = @world.get_entity_by_name('Player')
@@ -38,6 +38,8 @@ module Vanilla
           end
           nutrition = player.get_component(:nutrition)
           @renderer.set_player_hunger(status: Vanilla::Hunger.status(nutrition.food_left)) if nutrition
+          currency = player.get_component(:currency)
+          @renderer.player_gold = currency.value if currency
           experience = player.get_component(:experience)
           @renderer.set_player_experience(level: experience.level, xp: experience.xp) if experience
         end

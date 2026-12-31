@@ -9,9 +9,9 @@ RSpec.describe Vanilla::Renderers::TerminalRenderer do
 
   let(:grid) { Vanilla::MapUtils::Grid.new(2, 3) }
 
-  def hud_lines
-    output = capture_stdout { renderer.draw_grid(grid, 'BinaryTree') }
-    output.lines.first(3).map(&:chomp)
+  def hud_lines(dev_mode: nil)
+    output = capture_stdout { renderer.draw_grid(grid, 'BinaryTree', dev_mode: dev_mode) }
+    output.lines.first(4).map(&:chomp)
   end
 
   def capture_stdout
@@ -23,59 +23,73 @@ RSpec.describe Vanilla::Renderers::TerminalRenderer do
     $stdout = original
   end
 
+  # Proposal 014, #235: one label word per value, gold on screen, depth
+  # spelled out so it can't be read as the character level.
   describe '#draw_grid' do
-    it 'shows the seed in the header' do
-      renderer.set_game_info(seed: 12_345, difficulty: 1)
-
-      expect(hud_lines[0]).to eq('Vanilla Roguelike | Seed: 12345')
-    end
-
-    it 'shows grid size and algorithm' do
-      expect(hud_lines[1]).to eq('Rows: 2 | Columns: 3 | Algorithm: BinaryTree')
-    end
-
-    it 'shows full health and level' do
-      renderer.set_game_info(seed: 12_345, difficulty: 1)
+    before do
+      renderer.set_game_info(seed: 12_345, difficulty: 2, turn: 14)
       renderer.set_player_health(current: 100, max: 100)
-
-      expect(hud_lines[2]).to eq('HP: 100/100 (100%) | Level: 1')
-    end
-
-    it 'shows health after damage as a rounded percentage' do
-      renderer.set_game_info(seed: 12_345, difficulty: 2)
-      renderer.set_player_health(current: 75, max: 100)
-
-      expect(hud_lines[2]).to eq('HP: 75/100 (75%) | Level: 2')
-    end
-
-    it 'shows the hunger status after the level when the player is hungry' do
-      renderer.set_game_info(seed: 1, difficulty: 3)
-      renderer.set_player_health(current: 80, max: 100)
-      renderer.set_player_hunger(status: :hungry)
-
-      expect(hud_lines[2]).to eq('HP: 80/100 (80%) | Level: 3 | Hungry')
-    end
-
-    it 'shows no hunger status when the player is fed' do
-      renderer.set_game_info(seed: 1, difficulty: 3)
-      renderer.set_player_health(current: 80, max: 100)
-      renderer.set_player_hunger(status: :ok)
-
-      expect(hud_lines[2]).to eq('HP: 80/100 (80%) | Level: 3')
-    end
-
-    it 'shows experience level and XP toward the next level after HP (#185)' do
-      renderer.set_game_info(seed: 1, difficulty: 3)
-      renderer.set_player_health(current: 80, max: 100)
+      renderer.player_gold = 10
       renderer.set_player_experience(level: 2, xp: 14)
-      renderer.set_player_hunger(status: :hungry)
-
-      expect(hud_lines[2]).to eq('HP: 80/100 (80%) | Lv 2  XP 14/20 | Level: 3 | Hungry')
+      renderer.set_player_hunger(status: :ok)
     end
 
-    it 'omits the seed and player line before game info is set' do
-      expect(hud_lines[0]).to eq('Vanilla Roguelike')
-      expect(hud_lines[2]).to eq('')
+    it 'shows depth and turn on the first line' do
+      expect(hud_lines[0]).to eq('Vanilla   Depth 2   Turn 14')
+    end
+
+    # A seed is usually 39 digits. On its own line it never wraps, and it is
+    # shown whole because a shortened seed can't replay the game.
+    it 'shows the whole seed on its own line under the player line' do
+      expect(hud_lines[2]).to eq('Seed 12345')
+    end
+
+    it 'shows HP, gold, level and hunger on the second line' do
+      expect(hud_lines[1]).to eq('HP 100/100   Gold 10   Lv 2 (XP 14/20)   Not hungry')
+    end
+
+    it 'names the hunger status when the player is hungry' do
+      renderer.set_player_hunger(status: :hungry)
+
+      expect(hud_lines[1]).to end_with('   Hungry')
+    end
+
+    it 'never says Level:, which read like the character level' do
+      expect(hud_lines.join("\n")).not_to include('Level')
+    end
+
+    it 'marks HP as low at half health or below, in words' do
+      renderer.set_player_health(current: 50, max: 100)
+
+      expect(hud_lines[1]).to start_with('HP 50/100 (low)   Gold')
+    end
+
+    it 'marks HP as critical at a quarter or below' do
+      renderer.set_player_health(current: 25, max: 100)
+
+      expect(hud_lines[1]).to start_with('HP 25/100 (critical)   Gold')
+    end
+
+    it 'adds no cue above half health' do
+      renderer.set_player_health(current: 51, max: 100)
+
+      expect(hud_lines[1]).to start_with('HP 51/100   Gold')
+    end
+
+    it 'leaves grid size and algorithm out of normal play' do
+      expect(hud_lines[3]).to eq('')
+    end
+
+    it 'shows grid size, algorithm and FOV state in dev mode' do
+      dev_mode = instance_double(Vanilla::Components::DevModeComponent, fov_disabled: true)
+
+      expect(hud_lines(dev_mode: dev_mode)[3]).to eq('Dev   Rows 2   Columns 3   Algorithm BinaryTree   FOV off')
+    end
+  end
+
+  describe 'before game info is set' do
+    it 'shows only the title and an empty player line' do
+      expect(hud_lines.first(2)).to eq(['Vanilla', ''])
     end
   end
 end
