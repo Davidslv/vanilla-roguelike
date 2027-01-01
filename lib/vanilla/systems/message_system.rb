@@ -15,6 +15,7 @@ module Vanilla
       MAX_MESSAGES = 100
       Words = Vanilla::Messages::Words
       UI = Vanilla::UI
+      InventoryMenu = Vanilla::Messages::InventoryMenu
 
       # Keys inside a menu on the menu stack (#239). j and k move the focus
       # there, because the map is not taking moves while a menu is open.
@@ -54,70 +55,48 @@ module Vanilla
         @manager.render(renderer, menu: menu)
       end
 
+      # The open full-screen menu (#240), as lines of text.
+      def screen_lines
+        @manager.panel.screen_lines(menu)
+      end
+
       # --- Interaction/State Methods ---
-      # The open menu on the menu stack (fight, loot), or nil (#239). The
-      # inventory menus still use message options until #240.
+      # The open menu (fight, loot, inventory, item actions), or nil (#239, #240).
       def menu
         @menu_stack.top
       end
 
+      # Whether a menu is open. The game loop reads keys for it, not the map.
       def selection_mode?
-        @manager.selection_mode || !menu.nil?
-      end
-
-      def toggle_selection_mode
-        @manager.toggle_selection_mode
+        !menu.nil?
       end
 
       def valid_menu_option?(key)
-        return menu.keys.include?(key) if menu
+        menu&.keys&.include?(key) || false
+      end
 
-        @manager.options.any? { |opt| opt[:key] == key }
+      # i or m on the map (#240): the inventory as a full screen.
+      def open_inventory(focus_item_id = nil)
+        inventory = player_inventory
+        return unless inventory
+
+        inventory_menu = InventoryMenu.inventory_menu(inventory)
+        focus = inventory_menu.options.index { |option| option.target == focus_item_id } || 0
+        @menu_stack.open(inventory_menu.with(focus: focus))
       end
 
       # A key pressed while a menu on the stack is open: move the focus,
       # choose, or Esc. A menu the player must answer ignores Esc.
       def handle_menu_key(key)
+        lettered = menu&.lettered?
         option = case key
-                 when *FOCUS_UP_KEYS then @menu_stack.move_focus(-1)
-                 when *FOCUS_DOWN_KEYS then @menu_stack.move_focus(1)
+                 when *focus_keys(FOCUS_UP_KEYS, lettered) then @menu_stack.move_focus(-1)
+                 when *focus_keys(FOCUS_DOWN_KEYS, lettered) then @menu_stack.move_focus(1)
                  when *ENTER_KEYS then @menu_stack.choose_focused
                  when ESCAPE_KEY then @menu_stack.cancel
                  else @menu_stack.choose(key)
                  end
         act_on(option) if option.is_a?(UI::Option)
-      end
-
-      def handle_input(key)
-        return unless key.is_a?(String) && key.length == 1
-
-        # Check if we're in selection mode or if there are options available
-        if @manager.selection_mode? || !@manager.options.empty?
-          option = @manager.options.find { |opt| opt[:key] == key }
-          return unless option
-
-          # Handle combat callbacks specially
-          case option[:callback]
-          when :show_inventory
-            handle_inventory_callback
-            # Process message queue immediately so inventory appears right away
-            process_message_queue
-            # Don't exit selection mode - we'll show inventory items
-          when :select_item
-            handle_item_selection(option[:item_id])
-            # Process message queue immediately so item actions appear right away
-            process_message_queue
-            # Don't exit selection mode - we'll show item actions
-          when :use_item, :drop_item, :toggle_equip
-            handle_item_action_callback(option[:callback], option[:item_id])
-            # Process message queue immediately so action result appears right away
-            process_message_queue
-          else
-            @world.queue_command(option[:callback], {})
-            @manager.toggle_selection_mode if @manager.selection_mode?
-            @logger.info("[MessageSystem] Selected option #{key}")
-          end
-        end
       end
 
       # What a chosen option on the menu stack does. The menu is already
@@ -129,6 +108,8 @@ module Vanilla
         when :run_away then handle_run_away_callback
         when :pick_up_loot then handle_pickup_loot_callback
         when :leave_loot then handle_ignore_loot_callback
+        when :select_item then open_item_actions(option.target)
+        when :use_item, :drop_item, :toggle_equip then handle_item_action_callback(option.action, option.target)
         end
         process_message_queue
       end
@@ -280,123 +261,17 @@ module Vanilla
         trim_message_queue if @message_queue.size > MAX_MESSAGES
       end
 
-      # Add inventory option to menu if player has inventory and not in combat
-      def add_inventory_option_if_available(world)
-        return if in_combat_mode?
-        
-        player = world.get_entity_by_name('Player')
-        return unless player&.has_component?(:inventory)
-        
-        # Clear previous inventory options first
-        clear_inventory_options
-        
-        inventory = player.get_component(:inventory)
-        item_count = inventory.items.size
-        
-        # Check if inventory option already exists
-        message_log = @manager.instance_variable_get(:@message_log)
-        existing_inventory_msg = message_log.messages.find { |msg| msg.content.to_s == "menu.inventory" }
-        
-        if existing_inventory_msg
-          # Update existing message with current item count
-          existing_inventory_msg.options = [
-            { key: 'i', content: I18n.t("menu.option.inventory", count: item_count), callback: :show_inventory }
-          ]
-          @logger.debug("[MessageSystem] Updated existing inventory option with item count: #{item_count}")
-        else
-          # Add new inventory option
-          add_message("menu.inventory",
-            options: [
-              { key: 'i', content: I18n.t("menu.option.inventory", count: item_count), callback: :show_inventory }
-            ],
-            importance: :normal,
-            category: :system)
-          process_message_queue
-          @logger.debug("[MessageSystem] Added inventory option to menu")
-        end
-      end
-      
-      # Clear all inventory-related options from messages
-      def clear_inventory_options
-        message_log = @manager.instance_variable_get(:@message_log)
-        message_log.messages.each do |msg|
-          if msg.content.to_s == "menu.inventory" || msg.content.to_s.start_with?("inventory.")
-            msg.options = []
-            @logger.debug("[MessageSystem] Cleared options from inventory message: #{msg.content}")
-          end
-        end
-      end
-      
       # Check if we're currently in combat mode (combat collision active)
       def in_combat_mode?
         !@last_collision_data.nil? || menu&.must_choose? || false
       end
       
-      # Handle inventory callback - show items
-      def handle_inventory_callback
-        player = @world.get_entity_by_name('Player')
-        return unless player&.has_component?(:inventory)
-        
-        inventory = player.get_component(:inventory)
-        @logger.debug("[MessageSystem] handle_inventory_callback: inventory has #{inventory.items.size} items")
-        
-        if inventory.items.empty?
-          add_message("inventory.empty", importance: :normal, category: :system)
-          process_message_queue
-          return
-        end
-        
-        # Replace any list or item actions already shown, so pressing i again
-        # or going back does not repeat the items
-        clear_inventory_options
-
-        item_options = Vanilla::Messages::InventoryMenu.item_options(inventory.items)
-
-        # Add message with item options
-        add_message("inventory.items",
-          options: item_options,
-          importance: :normal,
-          category: :system)
-        process_message_queue
-        # Process events immediately to ensure messages are displayed
-        @world.send(:process_events) if @world.respond_to?(:process_events, true)
-        @logger.debug("[MessageSystem] Showing inventory with #{inventory.items.size} items")
-      end
-      
-      # Handle item selection - show actions (use, drop, etc.)
-      def handle_item_selection(item_id)
-        player = @world.get_entity_by_name('Player')
-        return unless player&.has_component?(:inventory)
-        
-        inventory = player.get_component(:inventory)
-        item = inventory.items.find { |i| i.id == item_id }
-        return unless item
-        
-        item_name = Vanilla::Messages::InventoryMenu.name(item)
-        action_options = Vanilla::Messages::InventoryMenu.action_options(item)
-
-        # Clear previous options and add item actions
-        clear_inventory_options
-        add_message("inventory.item_actions",
-          metadata: { item: item_name },
-          options: action_options,
-          importance: :normal,
-          category: :system)
-        process_message_queue
-        # Process events immediately to ensure messages are displayed
-        @world.send(:process_events) if @world.respond_to?(:process_events, true)
-        @logger.debug("[MessageSystem] Showing actions for item: #{item_name}")
-      end
-      
       # Handle item action (use, drop)
       def handle_item_action_callback(action, item_id)
         player = @world.get_entity_by_name('Player')
-        return unless player&.has_component?(:inventory)
-        
-        inventory = player.get_component(:inventory)
-        item = inventory.items.find { |i| i.id == item_id }
+        item = player_inventory&.items&.find { |i| i.id == item_id }
         return unless item
-        
+
         case action
         when :use_item
           handle_use_item(player, item)
@@ -435,9 +310,28 @@ module Vanilla
       # --- Private Implementation Details ---
       private
 
+      # After an item action the result shows in the log, on the map.
       def close_item_menu
         process_message_queue
-        @manager.toggle_selection_mode if @manager.selection_mode?
+        @menu_stack.clear
+      end
+
+      # The item actions screen, above the inventory, so Esc goes back to it.
+      def open_item_actions(item_id)
+        item = player_inventory&.items&.find { |i| i.id == item_id }
+        return unless item
+
+        open_inventory(item_id)
+        @menu_stack.push(InventoryMenu.actions_menu(item))
+      end
+
+      def player_inventory
+        @world.get_entity_by_name('Player')&.get_component(:inventory)
+      end
+
+      # Lettered lists use j and k as letters: only the arrows move there.
+      def focus_keys(keys, lettered)
+        lettered ? keys.grep(/\A\e/) : keys
       end
 
       def item_label(item)
@@ -541,7 +435,6 @@ module Vanilla
       end
 
       def handle_player_died(data)
-        @manager.toggle_selection_mode if @manager.selection_mode?
         @menu_stack.clear
         key, metadata = Vanilla::Messages::DeathMessage.for(data)
         add_message(key, metadata: metadata, importance: :critical, category: :combat)
@@ -625,7 +518,6 @@ module Vanilla
 
       # "Fight the orc?" with Attack and Run away. No Esc: the player must choose.
       def open_fight_menu(monster)
-        @manager.toggle_selection_mode if @manager.selection_mode? # one menu at a time
         options = [
           UI::Option.new(key: '1', label: I18n.t('menu.option.attack'), detail: nil, action: :attack),
           UI::Option.new(key: '2', label: I18n.t('menu.option.run_away'), detail: nil, action: :run_away)

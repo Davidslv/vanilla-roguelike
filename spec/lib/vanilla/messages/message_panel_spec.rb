@@ -144,19 +144,7 @@ RSpec.describe Vanilla::Messages::MessagePanel do
 
   describe 'hint line' do
     it 'lists the map keys when no menu is open' do
-      expect(hint).to eq('hjkl/arrows move   . rest   m menu   q quit')
-    end
-
-    it 'lists the option keys and how to close an open menu' do
-      log.add('menu.inventory', options: [{ key: 'i', content: 'Inventory (1 items)', callback: :show_inventory }])
-
-      expect(hint(selection_mode: true)).to eq('i choose   esc close   q quit')
-    end
-
-    it 'shows a run of numbers as a range' do
-      log.add('inventory.items', options: (1..3).map { |n| { key: n.to_s, content: "Item #{n}", callback: :select_item } })
-
-      expect(hint(selection_mode: true)).to start_with('1-3 choose')
+      expect(hint).to eq('hjkl/arrows move   . rest   i items   q quit')
     end
   end
 
@@ -200,28 +188,32 @@ RSpec.describe Vanilla::Messages::MessagePanel do
     end
   end
 
-  describe 'menu box' do
-    before do
+  # #240: a menu drawn in place of the map.
+  describe '#screen_lines' do
+    let(:back) { Vanilla::UI::Option.new(key: 'esc', label: 'back', action: :close) }
+    let(:inventory) do
+      Vanilla::UI::Menu.new(title: 'Inventory 2/20', view: :screen, cancel: back,
+                            options: [Vanilla::UI::Option.new(key: 'a', label: 'Dagger', action: :select_item),
+                                      Vanilla::UI::Option.new(key: 'b', label: 'Apple', action: :select_item)])
+    end
+
+    def plain(lines) = lines.map { |line| line.gsub(/\e\[\d*m/, '') }
+
+    it 'shows the title, the options with the focus marked, and the hint' do
+      expect(plain(panel.screen_lines(inventory))).to eq(['Inventory 2/20', '', ' > a  Dagger', '   b  Apple', '',
+                                                          'a-b or up/down + enter   esc back   q quit'])
+    end
+
+    it 'shows no messages' do
       say('combat.player_kill', enemy: 'goblin')
-      log.add('inventory.items', options: [{ key: '1', content: 'Dagger', callback: :select_item }])
+
+      expect(panel.screen_lines(inventory).join).not_to include('slay')
     end
 
-    def box
-      panel.lines(true).drop_while { |line| !line.start_with?('+--') }[0..-2]
-    end
+    it 'shows detail lines under the title, and no keys when there are no options' do
+      empty = inventory.with(options: [], detail: ['Your inventory is empty.'])
 
-    it 'titles the inventory box and lists only its options, no messages' do
-      expect(box.first).to start_with('+-- Inventory ')
-      expect(box.join("\n")).to include('[1] Dagger')
-      expect(box.join("\n")).not_to include('slay')
-    end
-
-    it 'keeps the messages above the box' do
-      expect(message_rows(selection_mode: true).last).to eq('> + You slay the goblin!')
-    end
-
-    it 'keeps every box line the width of its border' do
-      expect(box.map(&:length).uniq).to eq([box.first.length])
+      expect(panel.screen_lines(empty)).to eq(['Inventory 2/20', '', 'Your inventory is empty.', '', 'esc back   q quit'])
     end
   end
 end

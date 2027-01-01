@@ -12,7 +12,7 @@ RSpec.describe Vanilla::InputHandler do
   let(:move_command) { instance_double('Vanilla::Commands::MoveCommand') }
   let(:exit_command) { instance_double('Vanilla::Commands::ExitCommand') }
   let(:null_command) { instance_double('Vanilla::Commands::NullCommand') }
-  let(:toggle_menu_command) { instance_double('Vanilla::Commands::ToggleMenuModeCommand') }
+  let(:open_inventory_command) { instance_double('Vanilla::Commands::OpenInventoryCommand') }
 
   before do
     # Mock Logger
@@ -35,7 +35,7 @@ RSpec.describe Vanilla::InputHandler do
     allow(Vanilla::Commands::MoveCommand).to receive(:new).and_return(move_command)
     allow(Vanilla::Commands::ExitCommand).to receive(:new).and_return(exit_command)
     allow(Vanilla::Commands::NullCommand).to receive(:new).and_return(null_command)
-    allow(Vanilla::Commands::ToggleMenuModeCommand).to receive(:new).and_return(toggle_menu_command)
+    allow(Vanilla::Commands::OpenInventoryCommand).to receive(:new).and_return(open_inventory_command)
   end
 
   describe '#initialize' do
@@ -109,12 +109,13 @@ RSpec.describe Vanilla::InputHandler do
         end
       end
 
-      context 'with menu toggle key' do
-        it 'creates a ToggleMenuModeCommand for "m" key' do
-          expect(Vanilla::Commands::ToggleMenuModeCommand).to receive(:new).and_return(toggle_menu_command)
-          expect(world).to receive(:queue_command).with(toggle_menu_command)
-          expect(logger).to receive(:info).with('[InputHandler] User attempting to toggle message menu')
-          input_handler.handle_input('m')
+      context 'with the inventory keys (#240)' do
+        %w[i m].each do |key|
+          it "creates an OpenInventoryCommand for #{key.inspect}" do
+            expect(Vanilla::Commands::OpenInventoryCommand).to receive(:new).and_return(open_inventory_command)
+            expect(world).to receive(:queue_command).with(open_inventory_command)
+            input_handler.handle_input(key)
+          end
         end
       end
 

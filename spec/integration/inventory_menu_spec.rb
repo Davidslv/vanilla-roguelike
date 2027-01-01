@@ -40,23 +40,25 @@ RSpec.describe 'Inventory menu', type: :integration do # rubocop:disable RSpec/D
     give_apple
   end
 
-  it 'lists each item once when i is pressed again' do
-    press('miii')
+  def screen_text = game.screen.join("\n").gsub(/\e\[\d*m/, '')
 
-    expect(panel_text.scan('[1] Apple').size).to eq(1)
+  # #240: the inventory is a full screen; i again is an item letter there.
+  it 'lists each item once when i is pressed again' do
+    press('iii')
+
+    expect(screen_text.scan('a  Apple').size).to eq(1)
   end
 
   it 'lists each item once after going back from the item actions' do
-    press('mi1b')
+    press("ia\e")
 
-    text = panel_text
-    expect(text.scan('[1] Apple').size).to eq(1)
-    expect(text).not_to include('Use Apple')
+    expect(screen_text.scan('a  Apple').size).to eq(1)
+    expect(screen_text).not_to include('Use')
   end
 
   it 'still opens the item actions from the list' do
-    press('miii1')
+    press('iiia')
 
-    expect(panel_text.scan('[1] Use Apple').size).to eq(1)
+    expect(screen_text.scan('1  Use').size).to eq(1)
   end
 end

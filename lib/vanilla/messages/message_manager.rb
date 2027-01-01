@@ -7,7 +7,7 @@ require_relative 'message_panel'
 module Vanilla
   module Messages
     class MessageManager
-      attr_reader :selection_mode
+      attr_reader :selection_mode, :panel
 
       def initialize(renderer = nil)
         @logger = Vanilla::Logger.instance

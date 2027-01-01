@@ -11,12 +11,10 @@ module Vanilla
     MAP = [
       Binding.new(keys: ['h', 'j', 'k', 'l', "\e[A", "\e[B", "\e[C", "\e[D"], label: 'hjkl/arrows', action: 'move'),
       Binding.new(keys: ['.', 'z'], label: '.', action: 'rest'),
-      Binding.new(keys: ['m'], label: 'm', action: 'menu'),
+      Binding.new(keys: ['i', 'm'], label: 'i', action: 'items'),
       Binding.new(keys: ['q', "\u0003"], label: 'q', action: 'quit')
     ].freeze
 
-    # Shown on the hint line after a menu's own keys.
-    CLOSE_MENU = Binding.new(keys: ["\e", 'm'], label: 'esc', action: 'close')
     QUIT = MAP.last
 
     HINT_GAP = '   '

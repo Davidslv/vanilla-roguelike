@@ -704,10 +704,10 @@ classDiagram
       +execute()
     }
     Command <|-- ToggleFOVCommand
-    class ToggleMenuModeCommand {
+    class OpenInventoryCommand {
       +execute()
     }
-    Command <|-- ToggleMenuModeCommand
+    Command <|-- OpenInventoryCommand
     class UseItemCommand {
       -entity
       -item
@@ -1334,7 +1334,7 @@ classDiagram
   Game --> EventManager : uses
   Game --> EntityFactory : uses
   InputHandler --> MoveCommand : uses
-  InputHandler --> ToggleMenuModeCommand : uses
+  InputHandler --> OpenInventoryCommand : uses
   InputHandler --> ToggleFOVCommand : uses
   InputHandler --> ExitCommand : uses
   InputHandler --> NullCommand : uses
@@ -1379,7 +1379,6 @@ classDiagram
   HungerSystem --> World :  emits_starvation_damage
   InputSystem --> Logger : uses
   InputSystem --> InputHandler : uses
-  InputSystem --> ToggleMenuModeCommand : uses
   InventorySystem --> PositionComponent : uses
   ItemDropSystem --> Logger : uses
   ItemDropSystem --> PositionComponent : uses

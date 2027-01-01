@@ -5,13 +5,24 @@ module Vanilla
   # screen with these values, and the presentations draw them. UI state only:
   # never saved, and never read by game systems.
   module UI
-    # One choice in a menu. key: what the player presses ("1", "esc").
-    # action: a Symbol the menu's owner acts on.
-    Option = Data.define(:key, :label, :detail, :action)
+    # One choice in a menu. key: what the player presses ("1", "a", "esc").
+    # action: a Symbol the menu's owner acts on. target: what it acts on,
+    # such as an item id.
+    Option = Data.define(:key, :label, :detail, :action, :target) do
+      def initialize(key:, label:, action:, detail: nil, target: nil)
+        super
+      end
+    end
 
     # A question with options. focus: the index of the focused option.
     # cancel: the Option Esc chooses, or nil when the player must choose.
-    Menu = Data.define(:title, :options, :focus, :cancel) do
+    # view: :box under the map, or :screen in place of it (#240).
+    # detail: lines of text under the title.
+    Menu = Data.define(:title, :options, :focus, :cancel, :view, :detail) do
+      def initialize(title:, options:, cancel:, focus: 0, view: :box, detail: [])
+        super
+      end
+
       def focused_option
         options[focus]
       end
@@ -22,6 +33,12 @@ module Vanilla
 
       def keys
         options.map(&:key)
+      end
+
+      # Lettered lists (the inventory) use j and k as item letters, so only
+      # the arrow keys move the focus there.
+      def lettered?
+        keys.any? { |key| key.match?(/\A[a-z]\z/) }
       end
     end
   end

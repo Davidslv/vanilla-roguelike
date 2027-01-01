@@ -50,7 +50,7 @@ module Vanilla
 
       # Move the focus by `delta` options, wrapping at either end.
       def move_focus(delta)
-        return unless top
+        return if top.nil? || top.options.empty?
 
         menu = top.with(focus: (top.focus + delta) % top.options.size)
         @menus[-1] = menu
@@ -66,7 +66,8 @@ module Vanilla
       end
 
       def choose_focused
-        top && close_with(top.focused_option)
+        option = top&.focused_option
+        option && close_with(option)
       end
 
       # @return [Option, nil] the cancel option, after closing the menu; nil,

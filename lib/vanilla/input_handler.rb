@@ -5,7 +5,7 @@ require_relative 'commands/exit_command'
 require_relative 'commands/null_command'
 require_relative 'commands/no_op_command'
 require_relative 'commands/change_level_command'
-require_relative 'commands/toggle_menu_mode_command'
+require_relative 'commands/open_inventory_command'
 require_relative 'commands/attack_command'
 require_relative 'commands/run_away_command'
 require_relative 'commands/use_item_command'
@@ -91,9 +91,8 @@ module Vanilla
       when 'h', "\e[D"
         @logger.info("[InputHandler] User attempting to move WEST")
         Commands::MoveCommand.new(entity, :west)
-      when 'm'
-        @logger.info("[InputHandler] User attempting to toggle message menu")
-        Commands::ToggleMenuModeCommand.new
+      when 'i', 'm' # the inventory (#240); m is the old key
+        Commands::OpenInventoryCommand.new
       when '.', 'z'
         Commands::RestCommand.new
       when 'f', 'F'

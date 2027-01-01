@@ -16,8 +16,15 @@ module Vanilla
       def update(_delta_time)
         @renderer.clear
         update_renderer_info
-        render_grid
-        render_messages
+        message_system = Vanilla::ServiceRegistry.get(:message_system)
+        if message_system&.menu&.view == :screen
+          # A full-screen menu (the inventory) takes the map's place (#240)
+          @renderer.draw_status
+          @renderer.write_lines(message_system.screen_lines)
+        else
+          render_grid
+          render_messages
+        end
         @renderer.present
       end
 

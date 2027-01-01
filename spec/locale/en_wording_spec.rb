@@ -9,14 +9,12 @@ RSpec.describe 'English message wording' do # rubocop:disable RSpec/DescribeClas
   let(:message_sections) do
     %w[game monster level combat loot exploration items inventory status hunger progression environment events]
   end
-  # Labels, not sentences: no end punctuation needed.
-  let(:label_keys) { %w[inventory.items inventory.equipped_suffix] }
   let(:max_words) { 25 }
   let(:average_words) { 15 }
   let(:locale) { YAML.load_file(File.expand_path('../../config/locales/en.yml', __dir__)).fetch('en') }
   let(:messages) do
     message_sections.flat_map { |section| leaves(locale.fetch(section), [section]) }
-                    .reject { |key, _text| label_keys.include?(key) || key.start_with?('exploration.room_types') }
+                    .reject { |key, _text| key.start_with?('exploration.room_types') }
   end
   let(:menu_options) { leaves(locale.dig('menu', 'option'), %w[menu option]) }
 
