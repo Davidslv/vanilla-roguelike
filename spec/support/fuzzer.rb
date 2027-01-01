@@ -26,17 +26,20 @@ class RandomWalkFuzzer
 
   # Selection-mode alphabet: every option key the menus use — '1'/'2'
   # (fight/run, loot, item actions), digits for item selection, 'i'
-  # (inventory), 'b' (back) — plus the toggle and 'x', which no menu maps,
-  # to walk the InputSystem branch that discards non-option keys. Keys not
-  # valid for the current menu exercise that same ignore branch.
-  MENU_KEYS = %w[1 2 3 i b m x].freeze
+  # (inventory), 'b' (back) — plus the toggle, Esc, Enter, the focus keys
+  # j and k (#239), and 'x', which no menu maps, to walk the branch that
+  # discards non-option keys. Each key is one character, so a failing key
+  # script still replays with each_char.
+  MENU_KEYS = ['1', '2', '3', 'i', 'b', 'm', 'x', 'j', 'k', "\e", "\r"].freeze
 
-  MENU_TOGGLE_KEY = 'm'
+  # Esc closes every menu the player may leave (#239). The fight menu must
+  # be answered, and the drill allows for it.
+  MENU_EXIT_KEY = "\e"
   EXIT_KEY = 'q'
 
   # Consecutive presses spent inside selection mode before the fuzzer stops
   # trusting the random walk to leave and drills the exit: MENU_EXIT_BOUND
-  # presses of the toggle must return the game to normal mode (or reveal a
+  # presses of Esc must return the game to normal mode (or reveal a
   # live combat menu — see drill_menu_exit), or menu mode is not exitable
   # and the run fails. Menus chain (inventory -> items -> actions), so long
   # dwells are routine and the drill fires often; it failing is the signal.
@@ -217,24 +220,24 @@ class RandomWalkFuzzer
   end
 
   # Menu mode has dwelt past the limit: it must now prove it is exitable
-  # within MENU_EXIT_BOUND presses of the toggle. The drill's presses are
+  # within MENU_EXIT_BOUND presses of Esc. The drill's presses are
   # recorded in the script like any other, so the run still replays; other
   # invariants are next checked after the drill, so a violation a drill
   # press causes is attributed up to MENU_EXIT_BOUND keys late.
   #
   # A combat menu open after the drill is not a wedged menu: each drill
   # press runs a full frame, so a hunting monster can reach the player
-  # mid-drill and legitimately re-raise Fight/Run the instant the toggle
+  # mid-drill and legitimately re-raise Fight/Run the instant Esc
   # closed the old menu. That is fresh play, not a stuck state — reset the
   # dwell and let the walk answer it; only a NON-combat menu that refuses
   # to close is a violation.
   def drill_menu_exit
     MENU_EXIT_BOUND.times do
-      press(MENU_TOGGLE_KEY)
+      press(MENU_EXIT_KEY)
       break unless @game.selection_mode?
     end
     if @game.selection_mode? && !@game.message_system.in_combat_mode?
-      fail!("menu mode not exitable within #{MENU_EXIT_BOUND} presses of '#{MENU_TOGGLE_KEY}'")
+      fail!("menu mode not exitable within #{MENU_EXIT_BOUND} presses of Esc")
     end
     @menu_dwell = 0
   end

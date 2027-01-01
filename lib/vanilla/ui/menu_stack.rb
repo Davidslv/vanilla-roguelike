@@ -1,0 +1,88 @@
+# frozen_string_literal: true
+
+module Vanilla
+  module UI
+    # The open menus, top one in front (#239). Opening a menu replaces
+    # whatever was open, so options from an old question can't linger (#208).
+    # Pushing puts a menu above the open one; popping goes back to it.
+    #
+    # Every change is announced through `emit`, so the log and the replay
+    # tapes record what the player saw and chose.
+    class MenuStack
+      # @param emit [#call] called with (event_type, data) for each change
+      def initialize(emit:)
+        @emit = emit
+        @menus = []
+      end
+
+      def top
+        @menus.last
+      end
+
+      def empty?
+        @menus.empty?
+      end
+
+      def depth
+        @menus.size
+      end
+
+      # Replace every open menu with this one.
+      def open(menu)
+        clear
+        push(menu)
+      end
+
+      def push(menu)
+        @menus.push(menu)
+        @emit.call(:menu_opened, { title: menu.title, keys: menu.keys })
+      end
+
+      def pop
+        menu = @menus.pop
+        @emit.call(:menu_closed, { title: menu.title }) if menu
+        menu
+      end
+
+      def clear
+        pop until empty?
+      end
+
+      # Move the focus by `delta` options, wrapping at either end.
+      def move_focus(delta)
+        return unless top
+
+        menu = top.with(focus: (top.focus + delta) % top.options.size)
+        @menus[-1] = menu
+        option = menu.focused_option
+        @emit.call(:menu_focus_moved, { title: menu.title, key: option.key, label: option.label })
+      end
+
+      # @return [Option, nil] the option for `key`, after closing the menu;
+      #   nil, with the menu left open, when no option has that key
+      def choose(key)
+        option = top&.options&.find { |candidate| candidate.key == key }
+        option && close_with(option)
+      end
+
+      def choose_focused
+        top && close_with(top.focused_option)
+      end
+
+      # @return [Option, nil] the cancel option, after closing the menu; nil,
+      #   with the menu left open, when the player must choose
+      def cancel
+        option = top&.cancel
+        option && close_with(option)
+      end
+
+      private
+
+      def close_with(option)
+        @emit.call(:menu_option_chosen, { title: top.title, key: option.key, action: option.action })
+        pop
+        option
+      end
+    end
+  end
+end

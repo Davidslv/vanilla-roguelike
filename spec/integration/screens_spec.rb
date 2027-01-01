@@ -38,11 +38,23 @@ RSpec.describe 'Screens', type: :integration do
     expect(actual).to eq(expected)
   end
 
-  # #238: the fight menu in a box under the messages, with its keys on the hint line.
+  # #239: the fight question as the box title, focus on Attack, no Esc.
   it 'draws the fight menu' do
     play('jkjkjkllllljkljkjk')
 
     actual, expected = snapshot('fight_menu')
     expect(actual).to eq(expected)
+  end
+
+  # #239: gold already in the purse, the items named in the title, Esc leaves.
+  context 'with a goblin that drops items' do
+    let(:seed) { 298_552_098_027_957_014_844_115_317_445_844_451_772 }
+
+    it 'draws the loot menu' do
+      play('jjjjjjjlhklllll1')
+
+      actual, expected = snapshot('loot_menu')
+      expect(actual).to eq(expected)
+    end
   end
 end

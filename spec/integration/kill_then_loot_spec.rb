@@ -6,11 +6,12 @@ require_relative '../support/headless_game'
 # #254: the drop was logged before the kill, so with the newest message at the
 # bottom (#238) the log read "The orc drops 10 gold" above "You slay the orc!".
 RSpec.describe 'Kill and loot messages', type: :integration do # rubocop:disable RSpec/DescribeClass -- a flow across CombatSystem, LootSystem and MessageSystem
-  let(:game) { HeadlessGame.new(seed: 192_443_229_114_273_934_045_147_824_572_330_136_675) }
+  # The goblin on this seed drops 4 gold, an apple and a mace.
+  let(:game) { HeadlessGame.new(seed: 298_552_098_027_957_014_844_115_317_445_844_451_772) }
 
   before do
     game.start
-    'jkjkjkllllljkljkjk1'.each_char { |key| game.press(key) } # walk to the orc and attack
+    'jjjjjjjlhklllll1'.each_char { |key| game.press(key) } # walk to the goblin and attack
   end
 
   after { game.cleanup }
@@ -21,11 +22,10 @@ RSpec.describe 'Kill and loot messages', type: :integration do # rubocop:disable
   end
 
   it 'logs the kill before the loot' do
-    expect(keys_in_order.last(2)).to eq(%w[combat.player_kill loot.dropped])
+    expect(keys_in_order.last(2)).to eq(%w[combat.player_kill loot.picked_up_gold])
   end
 
-  it 'still opens the loot menu' do
-    expect(game.selection_mode?).to be(true)
-    expect(game.recent_messages(1).first.options.map { |option| option[:key] }).to eq(%w[1 2])
+  it 'then opens the loot menu for the items' do
+    expect(game.message_system.menu.title).to eq('The goblin dropped an apple and a mace')
   end
 end

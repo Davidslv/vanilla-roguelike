@@ -22,6 +22,12 @@ RSpec.describe Vanilla::Systems::MessageSystem do
     end
   end
   let(:loot_system) { instance_double('Vanilla::Systems::LootSystem') }
+  let(:apple) do
+    Vanilla::Entities::Entity.new.tap do |e|
+      e.name = "Apple"
+      e.add_component(Vanilla::Components::ItemComponent.new(name: "Apple", item_type: :food))
+    end
+  end
 
   before do
     allow(Vanilla::Logger).to receive(:instance).and_return(logger)
@@ -40,188 +46,121 @@ RSpec.describe Vanilla::Systems::MessageSystem do
     allow(Vanilla::ServiceRegistry).to receive(:get).and_return(nil)
   end
 
+  def keys_logged
+    system.update(nil)
+    system.get_recent_messages(10).map { |message| message.content.to_s }
+  end
+
+  def drop(gold:, items:)
+    system.handle_event(:loot_dropped, { loot: { gold: gold, items: items }, position: { row: 5, column: 5 },
+                                         monster_id: monster.id, monster_name: 'Goblin', killer_id: player.id })
+  end
+
+  # #239 (Proposal 014, D4): gold goes straight into the purse; items open a
+  # menu titled with what dropped.
   describe 'loot drop on monster death' do
     before do
-      allow(world).to receive(:get_entity).with(player.id).and_return(player)
-      allow(world).to receive(:get_entity).with(monster.id).and_return(monster)
-      allow(world).to receive(:systems).and_return([[loot_system, 6]])
-      allow(loot_system).to receive(:is_a?).with(Vanilla::Systems::LootSystem).and_return(true)
+      allow(world).to receive(:get_entity_by_name).with('Player').and_return(player)
+      allow(world).to receive(:emit_event)
     end
 
-    context 'when loot is generated' do
-      let(:apple) do
-        Vanilla::Entities::Entity.new.tap do |e|
-          e.name = "Apple"
-          e.add_component(Vanilla::Components::ItemComponent.new(name: "Apple", item_type: :food))
-        end
-      end
+    it 'puts the gold in the purse at once and says so' do
+      drop(gold: 5, items: [])
 
-      it 'shows loot drop message with pickup options' do
-        loot = { gold: 5, items: [apple] }
-        allow(loot_system).to receive(:generate_loot).and_return(loot)
-
-        system.handle_event(:loot_dropped, {
-          loot: loot,
-          position: { row: 5, column: 5 },
-          monster_id: monster.id,
-          killer_id: player.id
-        })
-        system.update(nil)
-
-        messages = system.instance_variable_get(:@manager).instance_variable_get(:@message_log).messages
-        loot_messages = messages.select { |m| m.content.to_s == "loot.dropped" }
-        expect(loot_messages).not_to be_empty
-
-        message = loot_messages.first
-        expect(message.options).not_to be_empty
-        expect(message.options.size).to eq(2)
-        
-        pickup_option = message.options.find { |opt| opt[:key] == '1' }
-        ignore_option = message.options.find { |opt| opt[:key] == '2' }
-        
-        expect(pickup_option).not_to be_nil
-        expect(pickup_option[:callback]).to eq(:pickup_loot)
-        expect(ignore_option).not_to be_nil
-        expect(ignore_option[:callback]).to eq(:ignore_loot)
-      end
-
-      it 'stores loot data for pickup' do
-        loot = { gold: 5, items: [apple] }
-        allow(loot_system).to receive(:generate_loot).and_return(loot)
-
-        system.handle_event(:loot_dropped, {
-          loot: loot,
-          position: { row: 5, column: 5 },
-          monster_id: monster.id,
-          killer_id: player.id
-        })
-        system.update(nil)
-
-        loot_data = system.instance_variable_get(:@last_loot_data)
-        expect(loot_data).not_to be_nil
-        expect(loot_data[:gold]).to eq(5)
-        expect(loot_data[:items]).to include(apple)
-      end
+      expect(player.get_component(:currency).value).to eq(5)
+      expect(keys_logged).to eq(['loot.picked_up_gold'])
+      expect(system.menu).to be_nil
     end
 
-    context 'when no loot is generated' do
-      it 'does not show loot message' do
-        loot = { gold: 0, items: [] }
-        allow(loot_system).to receive(:generate_loot).and_return(loot)
+    it 'asks about the items in the menu title' do
+      drop(gold: 5, items: [apple])
 
-        system.handle_event(:loot_dropped, {
-          loot: loot,
-          position: { row: 5, column: 5 },
-          monster_id: monster.id,
-          killer_id: player.id
-        })
-        system.update(nil)
+      expect(system.menu.title).to eq('The goblin dropped an apple')
+      expect(system.menu.options.map { |option| [option.key, option.label, option.action] })
+        .to eq([['1', 'Pick up', :pick_up_loot], ['2', 'Leave', :leave_loot]])
+      expect(system.menu.cancel.action).to eq(:leave_loot)
+    end
 
-        messages = system.instance_variable_get(:@manager).instance_variable_get(:@message_log).messages
-        loot_messages = messages.select { |m| m.content.to_s == "loot.dropped" }
-        expect(loot_messages).to be_empty
-      end
+    it 'keeps the items for the pickup' do
+      drop(gold: 0, items: [apple])
+
+      expect(system.instance_variable_get(:@last_loot_data)[:items]).to eq([apple])
+    end
+
+    it 'says nothing and opens no menu when nothing dropped' do
+      drop(gold: 0, items: [])
+
+      expect(keys_logged).to be_empty
+      expect(system.menu).to be_nil
     end
   end
 
   describe '#handle_pickup_loot_callback' do
-    let(:apple) do
-      Vanilla::Entities::Entity.new.tap do |e|
-        e.name = "Apple"
-        e.add_component(Vanilla::Components::ItemComponent.new(name: "Apple", item_type: :food))
-      end
-    end
-
     before do
       allow(world).to receive(:get_entity_by_name).with('Player').and_return(player)
       allow(world).to receive(:get_entity).and_return(nil)
       allow(world).to receive(:add_entity)
-      system.instance_variable_set(:@last_loot_data, {
-        gold: 5,
-        items: [apple],
-        position: { row: 5, column: 5 }
-      })
-    end
-
-    it 'adds gold to player currency' do
-      currency = player.get_component(:currency)
-      initial_gold = currency.value
-      
-      system.send(:handle_pickup_loot_callback)
-      
-      expect(currency.value).to eq(initial_gold + 5)
+      system.instance_variable_set(:@last_loot_data, { items: [apple], position: { row: 5, column: 5 } })
     end
 
     it 'adds items to player inventory' do
-      initial_item_count = player.get_component(:inventory).items.size
-      
       system.send(:handle_pickup_loot_callback)
-      
-      expect(player.get_component(:inventory).items.size).to eq(initial_item_count + 1)
-      expect(player.get_component(:inventory).items).to include(apple)
+
+      expect(player.get_component(:inventory).items).to eq([apple])
     end
 
-    it 'shows pickup message with loot details' do
+    it 'says what was picked up' do
       system.send(:handle_pickup_loot_callback)
-      system.update(nil)
 
-      messages = system.instance_variable_get(:@manager).instance_variable_get(:@message_log).messages
-      pickup_messages = messages.select { |m| m.content.to_s.start_with?("loot.picked_up") }
-      expect(pickup_messages).not_to be_empty
+      expect(keys_logged).to eq(['loot.picked_up'])
+      expect(system.get_recent_messages(1).first.translated_text).to eq('You pick up an apple.')
     end
 
     it 'clears loot data after pickup' do
       system.send(:handle_pickup_loot_callback)
-      
-      loot_data = system.instance_variable_get(:@last_loot_data)
-      expect(loot_data).to be_nil
-    end
 
-    it 'exits selection mode after pickup' do
-      system.instance_variable_get(:@manager).toggle_selection_mode
-      expect(system.selection_mode?).to be true
-
-      system.send(:handle_pickup_loot_callback)
-      system.update(nil)
-
-      expect(system.selection_mode?).to be false
+      expect(system.instance_variable_get(:@last_loot_data)).to be_nil
     end
   end
 
   describe '#handle_ignore_loot_callback' do
     before do
-      system.instance_variable_set(:@last_loot_data, {
-        gold: 5,
-        items: [],
-        position: { row: 5, column: 5 }
-      })
+      system.instance_variable_set(:@last_loot_data, { items: [apple], position: { row: 5, column: 5 } })
     end
 
     it 'shows ignore message' do
       system.send(:handle_ignore_loot_callback)
-      system.update(nil)
 
-      messages = system.instance_variable_get(:@manager).instance_variable_get(:@message_log).messages
-      ignore_messages = messages.select { |m| m.content.to_s == "loot.ignored" }
-      expect(ignore_messages).not_to be_empty
+      expect(keys_logged).to eq(['loot.ignored'])
     end
 
     it 'clears loot data after ignoring' do
       system.send(:handle_ignore_loot_callback)
-      
-      loot_data = system.instance_variable_get(:@last_loot_data)
-      expect(loot_data).to be_nil
+
+      expect(system.instance_variable_get(:@last_loot_data)).to be_nil
+    end
+  end
+
+  describe 'choosing from the loot menu' do
+    before do
+      allow(world).to receive(:get_entity_by_name).with('Player').and_return(player)
+      allow(world).to receive(:emit_event)
+      allow(world).to receive(:add_entity)
+      drop(gold: 0, items: [apple])
     end
 
-    it 'exits selection mode after ignoring' do
-      system.instance_variable_get(:@manager).toggle_selection_mode
-      expect(system.selection_mode?).to be true
+    it 'closes the menu and leaves selection mode after a pickup' do
+      system.handle_menu_key('1')
 
-      system.send(:handle_ignore_loot_callback)
-      system.update(nil)
+      expect(system.menu).to be_nil
+      expect(system.selection_mode?).to be(false)
+    end
 
-      expect(system.selection_mode?).to be false
+    it 'leaves the items on Esc' do
+      system.handle_menu_key("\e")
+
+      expect(player.get_component(:inventory).items).to be_empty
+      expect(system.selection_mode?).to be(false)
     end
   end
 end
-

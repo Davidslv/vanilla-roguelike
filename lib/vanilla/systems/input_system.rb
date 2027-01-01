@@ -16,6 +16,8 @@ module Vanilla
         @quit = false
       end
 
+      ESCAPE = "\e"
+
       def update(_unused)
         key = @world.display.keyboard_handler.wait_for_input # Blocking I/O
         message_system = Vanilla::ServiceRegistry.get(:message_system)
@@ -25,8 +27,15 @@ module Vanilla
           return
         end
 
-        # Always process 'm' to toggle menu mode
-        if key == 'm'
+        # A menu on the menu stack (fight, loot) takes every key (#239)
+        if message_system&.menu
+          message_system.handle_menu_key(key)
+          @logger.debug("[InputSystem] Menu key: #{key.inspect}")
+          return
+        end
+
+        # 'm' opens and closes the menu; Esc also closes it (#239)
+        if key == 'm' || (key == ESCAPE && message_system&.selection_mode?)
           @world.queue_command(Vanilla::Commands::ToggleMenuModeCommand.new)
           @logger.debug("[InputSystem] Queued ToggleMenuModeCommand for key: #{key}")
           return

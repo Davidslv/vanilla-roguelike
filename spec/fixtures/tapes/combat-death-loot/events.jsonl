@@ -39,6 +39,9 @@
 {"type":"key_pressed","data":{"key":"l","entity_id":"uuid-0"}}
 {"type":"command_issued","data":{"command":"#<Vanilla::Commands::MoveCommand>"}}
 {"type":"entities_collided","data":{"entity_id":"uuid-0","other_entity_id":"uuid-1","position":{"row":7,"column":2}}}
+{"type":"menu_opened","data":{"title":"Fight the troll?","keys":["1","2"]}}
+{"type":"menu_option_chosen","data":{"title":"Fight the troll?","key":"1","action":"attack"}}
+{"type":"menu_closed","data":{"title":"Fight the troll?"}}
 {"type":"combat_attack","data":{"attacker_id":"uuid-0","target_id":"uuid-1"}}
 {"type":"combat_damage","data":{"target_id":"uuid-1","damage":9,"source_id":"uuid-0","source_name":"Player"}}
 {"type":"combat_attack","data":{"attacker_id":"uuid-1","target_id":"uuid-0"}}

@@ -189,7 +189,7 @@ Systems contain the logic that operates on entities with specific component comb
 | 4.5 | HungerSystem | Food clock: one food per turn, starvation damage and death |
 | 4.6 | ProgressionSystem | Adds XP from kills and levels up on doubling thresholds |
 | 4.7 | RegenerationSystem | Heals 1 HP after 8 turns without damage, not while starving |
-| 5 | MessageSystem | Message log and option menus |
+| 5 | MessageSystem | Message log, and the menus (fight and loot on `UI::MenuStack`) |
 | 10 | RenderSystem | Draws the frame |
 
 `World#add_system` keeps systems sorted by priority. Systems with the same priority run in the order they were added, so Combat, Collision and Loot run in that order.
@@ -730,7 +730,7 @@ These are known limits. Read them before a large change.
 - **Input blocks inside a system.** `InputSystem#update` waits on the keyboard, so the game is strictly turn-based. Animation or real-time play would need input moved out of the system loop. The headless harness works around it by not registering `InputSystem`.
 - **Two paths through a frame.** When a menu is open, `Game#game_loop` runs input, events and messages by hand, then calls `World#update` with `skip: [input_system]` so it does not block for a second key. Changes to frame order must be checked in both paths.
 - **Global services.** `ServiceRegistry` makes systems reachable from anywhere. This couples systems that the ECS split was meant to keep apart.
-- **MessageSystem is large.** It owns the message log, the combat menu, the inventory menu and their callbacks (about 800 lines). It is the most likely place for a change to have side effects.
+- **MessageSystem is large.** It owns the message log and the inventory menu, and opens the fight and loot menus on `Vanilla::UI::MenuStack` (#239) (about 670 lines). The inventory menus still live on message options until #240. It is the most likely place for a change to have side effects.
 - **One shared random stream.** Every `rand` call draws from the global seed. Adding or reordering a `rand` call shifts every later roll and will change the replay tapes. That is expected; re-record them in the same PR.
 - **Linear entity queries.** `World#query_entities` scans every entity. Fine at current map sizes; large maps or many entities would need an index.
 - **Text rows, not cells.** `TerminalRenderer` builds each frame as lines of text and `Screen` rewrites the rows that changed (#237). In a terminal narrower than the frame, wrapped lines put later rows out of place. Neither narrow terminals nor resizing is handled yet.

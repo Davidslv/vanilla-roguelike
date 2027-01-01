@@ -321,13 +321,12 @@ RSpec.describe Vanilla::Systems::MessageSystem do
       expect(system.send(:in_combat_mode?)).to be true
     end
 
-    it 'returns true when combat options are present' do
-      message_log = system.instance_variable_get(:@manager).instance_variable_get(:@message_log)
-      message = Vanilla::Messages::Message.new("test", options: [
-        { key: '1', content: "Attack", callback: :attack_monster }
-      ])
-      message_log.add_message(message)
-      
+    it 'returns true while the fight menu is open (#239)' do
+      allow(world).to receive(:emit_event)
+      fight = Vanilla::UI::Menu.new(title: 'Fight the orc?', focus: 0, cancel: nil,
+                                    options: [Vanilla::UI::Option.new(key: '1', label: 'Attack', detail: nil, action: :attack)])
+      system.instance_variable_get(:@menu_stack).open(fight)
+
       expect(system.send(:in_combat_mode?)).to be true
     end
   end

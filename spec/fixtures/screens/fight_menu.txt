@@ -27,8 +27,8 @@ Seed 192443229114273934045147824572330136675
   An orc appears! (x2)
 > You bump into an orc.
 
-+-- Options --------------------------------------------+
-| [1] Attack the orc                                    |
-| [2] Run away                                          |
++-- Fight the orc? -------------------------------------+
+| [7m> 1  Attack                                           [0m|
+|   2  Run away                                         |
 +-------------------------------------------------------+
-1-2 choose   q quit
+1-2 or up/down + enter   you must choose   q quit

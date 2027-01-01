@@ -150,7 +150,7 @@ RSpec.describe Vanilla::Messages::MessagePanel do
     it 'lists the option keys and how to close an open menu' do
       log.add('menu.inventory', options: [{ key: 'i', content: 'Inventory (1 items)', callback: :show_inventory }])
 
-      expect(hint(selection_mode: true)).to eq('i choose   m close   q quit')
+      expect(hint(selection_mode: true)).to eq('i choose   esc close   q quit')
     end
 
     it 'shows a run of numbers as a range' do
@@ -158,13 +158,45 @@ RSpec.describe Vanilla::Messages::MessagePanel do
 
       expect(hint(selection_mode: true)).to start_with('1-3 choose')
     end
+  end
 
-    it 'leaves m out of the fight menu, which hides its close option' do
-      log.add('combat.collision', enemy: 'an orc',
-                                  options: [{ key: '1', content: 'Attack', callback: :attack_monster },
-                                            { key: '2', content: 'Run away', callback: :run_away_from_monster }])
+  # #239: a menu on the menu stack, drawn with its question as the title.
+  describe 'a menu on the menu stack' do
+    let(:fight) do
+      Vanilla::UI::Menu.new(title: 'Fight the orc?', focus: 1, cancel: nil,
+                            options: [Vanilla::UI::Option.new(key: '1', label: 'Attack', detail: nil, action: :attack),
+                                      Vanilla::UI::Option.new(key: '2', label: 'Run away', detail: nil, action: :run_away)])
+    end
+    let(:loot) do
+      leave = Vanilla::UI::Option.new(key: 'esc', label: 'leave', detail: nil, action: :leave_loot)
+      fight.with(title: 'The orc dropped a dagger', focus: 0, cancel: leave)
+    end
 
-      expect(hint(selection_mode: true)).to eq('1-2 choose   q quit')
+    def plain(lines) = lines.map { |line| line.gsub(/\e\[\d*m/, '') }
+
+    it 'titles the box with the question' do
+      expect(panel.lines(false, fight)).to include(start_with('+-- Fight the orc? ---'))
+    end
+
+    it 'marks the focused option with > and reverse video' do
+      lines = panel.lines(false, fight)
+
+      expect(plain(lines)).to include(start_with('|   1  Attack'), start_with('| > 2  Run away'))
+      expect(lines).to include(start_with("| \e[7m> 2  Run away"))
+    end
+
+    it 'keeps every box line the width of its border' do
+      box = plain(panel.lines(false, fight)).select { |line| line.start_with?('+', '|') }
+
+      expect(box.map(&:length).uniq).to eq([box.first.length])
+    end
+
+    it 'says you must choose when there is no Esc' do
+      expect(panel.lines(false, fight).last).to eq('1-2 or up/down + enter   you must choose   q quit')
+    end
+
+    it 'names what Esc does when there is one' do
+      expect(panel.lines(false, loot).last).to eq('1-2 or up/down + enter   esc leave   q quit')
     end
   end
 

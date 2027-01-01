@@ -1,9 +1,11 @@
 {
   "seed": 3,
   "difficulty": 1,
-  "keys": "jjjjljjjl11lllllll",
+  "keys": "jjjjljjjl1lllllll",
   "covers": [
     "entities_collided",
+    "menu_opened",
+    "menu_option_chosen",
     "combat_death",
     "loot_dropped",
     "level_transitioned"

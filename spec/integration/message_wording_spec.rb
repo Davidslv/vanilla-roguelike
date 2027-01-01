@@ -31,10 +31,10 @@ RSpec.describe 'Message wording', type: :integration do # rubocop:disable RSpec/
     expect(texts.first).to eq('You bump into an orc.')
   end
 
-  it 'offers the attack with the monster named in lower case' do
+  it 'names the monster in lower case in the fight question (#239)' do
     walk_to_orc
 
-    expect(game.recent_messages(1).first.options.map { |option| option[:content] }).to eq(['Attack the orc', 'Run away'])
+    expect(game.message_system.menu.title).to eq('Fight the orc?')
   end
 
   it 'reports a kill once' do
@@ -54,16 +54,9 @@ RSpec.describe 'Message wording', type: :integration do # rubocop:disable RSpec/
     expect(texts.grep(/monster/)).to be_empty
   end
 
-  it 'says what the monster dropped' do
+  # The orc drops only gold, which goes straight into the purse (#239, D4).
+  it 'states the gold picked up and the new total' do
     walk_to_orc
-    game.press('1')
-
-    expect(texts).to include('The orc drops 10 gold. Pick it up?')
-  end
-
-  it 'states the new gold total after a pickup' do
-    walk_to_orc
-    game.press('1')
     game.press('1')
 
     expect(texts.first).to eq('You pick up 10 gold. You have 10 gold.')

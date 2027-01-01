@@ -39,7 +39,7 @@ Find the stairs to go down a level. Each level is a new maze, with more monsters
 | On screen | Means |
 |---|---|
 | `@` | You |
-| `M` | A monster. Walk into it to choose: attack or run away |
+| `M` | A monster. Walk into it to choose: attack or run away. Gold it drops goes straight into your purse |
 | `%` | Stairs to the next level |
 | `+---+` and `\|` | Walls |
 | blank | Somewhere you haven't seen yet |
@@ -48,8 +48,10 @@ Find the stairs to go down a level. Each level is a new maze, with more monsters
 |---|---|
 | `h` `j` `k` `l` or arrow keys | Move west, south, north, east |
 | `.` or `z` | Rest: pass one turn |
-| `m` | Open or close the message menu |
+| `m` | Open or close the menu (inventory) |
 | `1`, `2`, `i`, ... | Pick a menu option (the key is shown next to it) |
+| Up and down, or `j` and `k`, then Enter | Move to a fight or loot option and pick it |
+| `Esc` | Close a menu. The fight menu can't be closed: choose Attack or Run away |
 | `f` | Toggle field of view |
 | `q` or `Ctrl+C` | Quit |
 

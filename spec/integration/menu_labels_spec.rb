@@ -55,13 +55,14 @@ RSpec.describe 'Menu labels', type: :integration do # rubocop:disable RSpec/Desc
     expect(text).not_to include('Messages (Turn')
   end
 
-  it 'labels the combat options without a trailing key' do
+  # #239: the question is the title, so the options are short.
+  it 'asks the fight question in the title and labels the options plainly' do
     game.message_system.handle_event(:entities_collided, { entity_id: game.player.id,
                                                            other_entity_id: spawn_goblin.id,
                                                            position: { row: 0, column: 0 } })
     text = panel_text
 
-    expect(text).to include('[1] Attack the goblin', '[2] Run away')
+    expect(text).to include('+-- Fight the goblin? ', '> 1  Attack', '  2  Run away')
     expect(text).not_to match(/goblin \[1\]/)
   end
 
