@@ -22,20 +22,27 @@ module Vanilla
     # Scope (Phase 2, Proposal 011): monsters target the PLAYER only. Targeting
     # is gated by Vanilla::Factions.hostile?, so extending to arbitrary hostile
     # factions (monster infighting, allied NPCs) is a later, small change.
+    #
+    # Movement traits (#188): a monster with :slow (the zombie) acts only on
+    # even turns. A monster with :erratic (the bat) takes a random step
+    # ERRATIC_CHANCE of the time instead of heading for its target.
     class MonsterAISystem < System
+      ERRATIC_CHANCE = 0.5
+
       def initialize(world)
         super
         @world.subscribe(:turn_ended, self)
       end
 
-      def handle_event(event_type, _data)
-        act if event_type == :turn_ended
+      def handle_event(event_type, data)
+        act(data[:turn]) if event_type == :turn_ended
       end
 
       private
 
       # One step for every monster that can see the player.
-      def act
+      # @param turn [Integer] the turn that just ended
+      def act(turn)
         target = @world.find_entity_by_tag(:player)
         return unless target
 
@@ -51,9 +58,39 @@ module Vanilla
         monsters.each do |monster|
           next unless Vanilla::Factions.hostile?(monster, target)
           next unless can_see?(monster, target)
+          next if resting?(monster, turn)
 
-          step_toward(monster, grid, distances)
+          if erratic_step?(monster)
+            step_randomly(monster, grid)
+          else
+            step_toward(monster, grid, distances)
+          end
         end
+      end
+
+      # @return [Symbol, nil] the monster's trait, such as :slow
+      def trait(monster)
+        monster.get_component(:trait)&.name
+      end
+
+      # A slow monster skips every odd turn.
+      def resting?(monster, turn)
+        trait(monster) == :slow && turn.to_i.odd?
+      end
+
+      # Rolls only for erratic monsters, so other monsters use no randomness.
+      def erratic_step?(monster)
+        trait(monster) == :erratic && rand < ERRATIC_CHANCE
+      end
+
+      # Move the monster to any cell linked to its own.
+      def step_randomly(monster, grid)
+        monster_cell = cell_for(grid, monster)
+        next_cell = monster_cell&.links&.sample
+        return unless next_cell
+
+        direction = direction_between(monster_cell, next_cell)
+        movement_system&.move(monster, direction) if direction
       end
 
       # Living, hunt-capable monsters (have position, movement, sight and faction).

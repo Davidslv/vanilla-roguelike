@@ -8,13 +8,13 @@ require_relative '../support/headless_game'
 # the same as in mono.
 RSpec.describe 'Monochrome rule', type: :integration do # rubocop:disable RSpec/DescribeClass -- renders whole frames in every theme
   orc = 192_443_229_114_273_934_045_147_824_572_330_136_675
-  goblin = 298_552_098_027_957_014_844_115_317_445_844_451_772
+  bat = 233
   states = {
     'exploring' => [orc, 'jkjkjk'],
     'fight menu' => [orc, 'jkjkjkllllljkljkjk'],
-    'loot menu' => [goblin, 'jjjjjjjlhklllll1'],
-    'inventory' => [goblin, 'jjjjjjjlhklllll11i'],
-    'item actions' => [goblin, 'jjjjjjjlhklllll11ib'],
+    'loot menu' => [bat, 'jjjjjlljj1'],
+    'inventory' => [bat, 'jjjjjlljj11i'],
+    'item actions' => [bat, 'jjjjjlljj11ib'],
     'history' => [orc, 'jkjkjkllllljkljkjk1p'],
     'help' => [orc, '?']
   }

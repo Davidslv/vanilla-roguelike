@@ -106,5 +106,49 @@ RSpec.describe Vanilla::Systems::MonsterAISystem do
         expect(movement_system).not_to have_received(:move)
       end
     end
+
+    context 'when the monster is a slow zombie (#188)' do
+      before { monster.add_component(Vanilla::Components::TraitComponent.new(name: :slow)) }
+
+      it 'stands still on odd turns' do
+        system.handle_event(:turn_ended, { turn: 1 })
+        expect(movement_system).not_to have_received(:move)
+      end
+
+      it 'steps toward the player on even turns' do
+        system.handle_event(:turn_ended, { turn: 2 })
+        expect(movement_system).to have_received(:move).with(monster, :east)
+      end
+    end
+
+    context 'when the monster is an erratic bat (#188)' do
+      before { monster.add_component(Vanilla::Components::TraitComponent.new(name: :erratic)) }
+
+      let(:monster_column) { 2 } # links west and east, so a random step can go either way
+
+      def directions_over(turns)
+        srand(42)
+        moves = []
+        allow(movement_system).to receive(:move) { |_monster, direction| moves << direction }
+        turns.times { |turn| system.handle_event(:turn_ended, { turn: turn + 1 }) }
+        moves
+      end
+
+      it 'moves every turn' do
+        expect(directions_over(100).size).to eq(100)
+      end
+
+      it 'steps at random about half the time, so it sometimes flies away from the player' do
+        directions = directions_over(400)
+        # Half the steps are random, and half of those go west: about 100 of 400.
+        expect(directions.count(:west)).to be_between(60, 140)
+        expect(directions.count(:east)).to be > directions.count(:west)
+      end
+
+      it 'rolls the same steps for the same seed' do
+        first_run = directions_over(50)
+        expect(directions_over(50)).to eq(first_run)
+      end
+    end
   end
 end

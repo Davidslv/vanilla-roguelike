@@ -12,8 +12,8 @@ RSpec.describe 'Screen reader transcripts', type: :integration do # rubocop:disa
   runs = {
     # Walk to the orc, move the focus down and back, attack, then t
     'fight' => [192_443_229_114_273_934_045_147_824_572_330_136_675, ['jkjkjkllllljkl', "\e[B", "\e[A", '1', 't']],
-    # Kill the goblin, take the loot, open the inventory, move down, open the Mace, back, close
-    'inventory' => [298_552_098_027_957_014_844_115_317_445_844_451_772, ['jjjjjjjlhklllll11i', "\e[B", "\r", "\e", "\e"]]
+    # Kill the bat, take the loot, open the inventory, move down, open the Mace, back, close
+    'inventory' => [233, ['jjjjjlljj11i', "\e[B", "\r", "\e", "\e"]]
   }
 
   after { Vanilla::ServiceRegistry.clear }
