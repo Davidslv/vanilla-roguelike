@@ -189,7 +189,7 @@ Systems contain the logic that operates on entities with specific component comb
 | 4 | MonsterSystem | Spawns and despawns monsters |
 | 4.5 | HungerSystem | Food clock: one food per turn, starvation damage and death |
 | 4.6 | ProgressionSystem | Adds XP from kills and levels up on doubling thresholds |
-| 4.7 | RegenerationSystem | Heals 1 HP after 8 turns without damage, not while starving |
+| 4.7 | RegenerationSystem | Heals 1 HP after 8 turns without damage, not while starving. Trolls (`:regenerate`) heal 1 HP every turn |
 | 5 | MessageSystem | Message log, and the menus on `UI::MenuStack` |
 | 5.5 | SpeechSystem | Speaks new lines when speech is on (#245) |
 | 10 | RenderSystem | Draws the frame |
