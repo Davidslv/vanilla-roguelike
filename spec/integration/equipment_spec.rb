@@ -63,7 +63,7 @@ RSpec.describe 'Equipment', type: :integration do
     kill_goblin_and_take_dagger
     turns_before = game.turn
 
-    %w[m i 1 1].each { |key| game.press(key) } # menu, inventory, dagger, equip
+    %w[i a 1].each { |key| game.press(key) } # inventory, dagger, equip (#240)
 
     expect(dagger.get_component(:equippable).equipped).to be(true)
     expect(game.turn).to eq(turns_before + 1)
@@ -71,18 +71,16 @@ RSpec.describe 'Equipment', type: :integration do
     expect(game.recent_messages.map(&:content)).to include('inventory.item_equipped')
     expect(game.selection_mode?).to be(false)
 
-    %w[m i].each { |key| game.press(key) }
-    labels = game.recent_messages.flat_map { |m| Array(m.options).map { |o| o[:content] } }
-    expect(labels).to include('Dagger (equipped)')
+    game.press('i')
+    expect(game.message_system.menu.options.map { |option| option.label.squeeze(' ') }).to include('Dagger (wielded)')
   end
 
   it 'offers Unequip for an equipped item and takes it off' do
     kill_goblin_and_take_dagger
-    %w[m i 1 1].each { |key| game.press(key) }
+    %w[i a 1].each { |key| game.press(key) }
 
-    %w[m i 1].each { |key| game.press(key) }
-    labels = game.recent_messages.flat_map { |m| Array(m.options).map { |o| o[:content] } }
-    expect(labels).to include('Unequip Dagger')
+    %w[i a].each { |key| game.press(key) }
+    expect(game.message_system.menu.options.map(&:label)).to include('Unequip')
 
     game.press('1')
     expect(dagger.get_component(:equippable).equipped).to be(false)
@@ -91,7 +89,7 @@ RSpec.describe 'Equipment', type: :integration do
 
   it 'does 2 more damage with the dagger equipped' do
     kill_goblin_and_take_dagger
-    %w[m i 1 1].each { |key| game.press(key) }
+    %w[i a 1].each { |key| game.press(key) }
 
     clear_monsters
     goblin, key = place_goblin(100)

@@ -56,5 +56,21 @@ RSpec.describe 'Screens', type: :integration do
       actual, expected = snapshot('loot_menu')
       expect(actual).to eq(expected)
     end
+
+    # #240: the inventory in place of the map, items keyed by letter.
+    it 'draws the inventory screen' do
+      play('jjjjjjjlhklllll11i')
+
+      actual, expected = snapshot('inventory')
+      expect(actual).to eq(expected)
+    end
+
+    # #240: one item, a line of detail, numbered actions, Esc back.
+    it 'draws the item actions screen' do
+      play('jjjjjjjlhklllll11ib')
+
+      actual, expected = snapshot('item_actions')
+      expect(actual).to eq(expected)
+    end
   end
 end

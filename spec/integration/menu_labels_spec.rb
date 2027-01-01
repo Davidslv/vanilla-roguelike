@@ -35,24 +35,21 @@ RSpec.describe 'Menu labels', type: :integration do # rubocop:disable RSpec/Desc
     give_apple
   end
 
-  it 'shows each option key once, in brackets' do
-    game.press('m')
-    expect(panel_text).to include('[i] Inventory (1 items)', '[m] Close menu')
+  def screen_text = game.screen.join("\n").gsub(/\e\[\d*m/, '')
 
+  # #240: one key per option, shown once, in a column.
+  it 'shows each option key once' do
     game.press('i')
-    text = panel_text
-    expect(text).to include('[1] Apple')
-    expect(text).not_to match(/\d\) \d\)/)
-    expect(text).not_to include('Inventory Items:')
+
+    expect(screen_text).to include(' > a  Apple')
+    expect(screen_text).not_to match(/\[\w\]|\d\) \d\)/)
   end
 
-  it 'titles the item actions menu Inventory (#238: in the box border)' do
-    %w[m i 1].each { |key| game.press(key) }
-    text = panel_text
+  it 'titles the item actions with the item, with plain numbered actions' do
+    %w[i a].each { |key| game.press(key) }
 
-    expect(text).to include('+-- Inventory ', 'What would you like to do with Apple?')
-    expect(text).to include('[1] Use Apple', '[2] Drop Apple', '[b] Back to inventory')
-    expect(text).not_to include('Messages (Turn')
+    expect(screen_text).to include("Apple\n", ' > 1  Use', '   2  Drop', 'esc back to inventory')
+    expect(screen_text).not_to include('Messages (Turn', 'What would you like to do')
   end
 
   # #239: the question is the title, so the options are short.

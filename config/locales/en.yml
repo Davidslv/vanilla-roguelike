@@ -58,35 +58,34 @@ en:
     unidentified: "You can't tell what this %{item} does yet."
   
   menu:
-    inventory: "Inventory"
-    inventory_title: "[Inventory]"
-    close: "Close menu"
     # Menu titles ask the question (#239)
     title:
       fight: "Fight the %{enemy}?"
       loot: "The %{enemy} dropped %{loot}"
+      inventory: "Inventory %{count}/%{max}"
+    # Equipped items, in words (#240)
+    equipped:
+      wielded: "(wielded)"
+      worn: "(worn)"
     option:
       attack: "Attack"
       run_away: "Run away"
-      inventory: "Inventory (%{count} items)"
-      use: "Use %{item}"
-      equip: "Equip %{item}"
-      unequip: "Unequip %{item}"
-      drop: "Drop %{item}"
-      back: "Back to inventory"
+      use: "Use"
+      equip: "Equip"
+      unequip: "Unequip"
+      drop: "Drop"
+      back: "back"
+      back_to_inventory: "back to inventory"
       pickup_loot: "Pick up"
       leave_loot: "Leave"
   
   inventory:
     empty: "Your inventory is empty."
-    items: "Inventory Items:"
-    item_actions: "What would you like to do with %{item}?"
     item_used: "You used the %{item}."
     cannot_use: "You cannot use the %{item}."
     item_dropped: "You dropped the %{item}."
     item_equipped: "You equip the %{item}."
     item_unequipped: "You take off the %{item}."
-    equipped_suffix: "(equipped)"
 
   status:
     poisoned: "You feel poison coursing through your veins!"

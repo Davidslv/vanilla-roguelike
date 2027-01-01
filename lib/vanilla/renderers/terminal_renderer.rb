@@ -116,6 +116,12 @@ module Vanilla
         @frame.concat(output)
       end
 
+      # The status lines alone, for a full-screen menu drawn in place of the
+      # map (#240). The player keeps HP, gold and depth in view.
+      def draw_status
+        @frame.concat([game_line, player_line, seed_line, ''])
+      end
+
       # Adds lines under what is drawn so far, e.g. the message panel.
       def write_lines(lines)
         @frame.concat(lines)

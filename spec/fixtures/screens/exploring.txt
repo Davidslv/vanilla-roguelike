@@ -27,4 +27,4 @@ Seed 192443229114273934045147824572330136675
 
   An orc appears! (x2)
 
-hjkl/arrows move   . rest   m menu   q quit
+hjkl/arrows move   . rest   i items   q quit

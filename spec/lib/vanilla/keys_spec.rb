@@ -12,7 +12,7 @@ RSpec.describe Vanilla::Keys do
   before { world.add_entity(player) }
 
   it 'builds the map hint from the table' do
-    expect(described_class.hint(described_class::MAP)).to eq('hjkl/arrows move   . rest   m menu   q quit')
+    expect(described_class.hint(described_class::MAP)).to eq('hjkl/arrows move   . rest   i items   q quit')
   end
 
   it 'lists only keys the input handler acts on' do

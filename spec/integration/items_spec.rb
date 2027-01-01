@@ -51,7 +51,7 @@ RSpec.describe 'Inventory items', type: :integration do # rubocop:disable RSpec/
     health.current_health = 50
     turns_before = game.turn
 
-    %w[m i 1 1].each { |key| game.press(key) } # menu, inventory, apple, use
+    %w[i a 1].each { |key| game.press(key) } # inventory, apple, use (#240)
 
     expect(health.current_health).to eq(70)
     expect(inventory.items).to be_empty
@@ -66,7 +66,7 @@ RSpec.describe 'Inventory items', type: :integration do # rubocop:disable RSpec/
     apple = inventory.items.first
     turns_before = game.turn
 
-    %w[m i 1 2].each { |key| game.press(key) } # menu, inventory, apple, drop
+    %w[i a 2].each { |key| game.press(key) } # inventory, apple, drop (#240)
 
     expect(inventory.items).to be_empty
     expect(game.world.get_entity(apple.id)).to eq(apple)

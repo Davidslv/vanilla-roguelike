@@ -48,10 +48,10 @@ Find the stairs to go down a level. Each level is a new maze, with more monsters
 |---|---|
 | `h` `j` `k` `l` or arrow keys | Move west, south, north, east |
 | `.` or `z` | Rest: pass one turn |
-| `m` | Open or close the menu (inventory) |
-| `1`, `2`, `i`, ... | Pick a menu option (the key is shown next to it) |
-| Up and down, or `j` and `k`, then Enter | Move to a fight or loot option and pick it |
-| `Esc` | Close a menu. The fight menu can't be closed: choose Attack or Run away |
+| `i` (or `m`) | Inventory, full screen. Letters `a` to `u` pick an item (`q` is skipped, so it always quits), then numbers pick an action |
+| `1`, `2`, ... | Pick an option in the fight, loot or item menu (the key is shown next to it) |
+| Up and down, then Enter | Move to an option and pick it. `j` and `k` also work in numbered menus |
+| `Esc` | Back, or close a menu. The fight menu can't be closed: choose Attack or Run away |
 | `f` | Toggle field of view |
 | `q` or `Ctrl+C` | Quit |
 

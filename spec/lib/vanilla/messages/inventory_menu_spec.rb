@@ -10,39 +10,59 @@ RSpec.describe Vanilla::Messages::InventoryMenu do
   end
   let(:dagger) { Vanilla::Equipment.build(:dagger) }
 
-  describe '.item_options' do
-    it 'lists items by number and marks equipped ones' do
+  let(:inventory) { Vanilla::Components::InventoryComponent.new }
+
+  # #240: the inventory as a full screen, items keyed by letter.
+  describe '.inventory_menu' do
+    it 'lists items by letter and marks a wielded weapon in words' do
       dagger.get_component(:equippable).equipped = true
+      [apple, dagger].each { |item| inventory.add(item) }
 
-      contents = described_class.item_options([apple, dagger]).map { |o| o[:content] }
+      menu = described_class.inventory_menu(inventory)
 
-      expect(contents).to eq(['Apple', 'Dagger (equipped)'])
+      expect(menu.title).to eq('Inventory 2/20')
+      expect(menu.view).to eq(:screen)
+      expect(menu.options.map { |option| [option.key, option.label.squeeze(' ')] }).to eq([%w[a Apple], ['b', 'Dagger (wielded)']])
+    end
+
+    it 'skips q, so q always quits, and still has a letter for every slot' do
+      expect(described_class::LETTERS.size).to eq(20)
+      expect(described_class::LETTERS).not_to include('q')
+    end
+
+    it 'says the inventory is empty' do
+      expect(described_class.inventory_menu(inventory).detail).to eq(['Your inventory is empty.'])
+    end
+
+    it 'goes back to the map on Esc' do
+      expect(described_class.inventory_menu(inventory).cancel.action).to eq(:close)
     end
   end
 
-  describe '.action_options' do
+  describe '.actions_menu' do
     def first_action(item)
-      described_class.action_options(item).first
+      described_class.actions_menu(item).options.first
     end
 
     it 'offers Use for an item that is not equipment' do
-      expect(first_action(apple)).to include(content: 'Use Apple', callback: :use_item)
+      expect(first_action(apple)).to have_attributes(key: '1', label: 'Use', action: :use_item, target: apple.id)
     end
 
     it 'offers Equip for equipment that is not worn' do
-      expect(first_action(dagger)).to include(content: 'Equip Dagger', callback: :toggle_equip)
+      expect(first_action(dagger)).to have_attributes(label: 'Equip', action: :toggle_equip)
     end
 
     it 'offers Unequip for equipment that is worn' do
       dagger.get_component(:equippable).equipped = true
 
-      expect(first_action(dagger)).to include(content: 'Unequip Dagger', callback: :toggle_equip)
+      expect(first_action(dagger)).to have_attributes(label: 'Unequip', action: :toggle_equip)
     end
 
-    it 'always offers Drop and Back' do
-      keys = described_class.action_options(apple).map { |o| o[:key] }
+    it 'numbers Use and Drop, and goes back to the inventory on Esc' do
+      menu = described_class.actions_menu(apple)
 
-      expect(keys).to eq(%w[1 2 b])
+      expect(menu.keys).to eq(%w[1 2])
+      expect(menu.cancel).to have_attributes(label: 'back to inventory', action: :back)
     end
   end
 end
