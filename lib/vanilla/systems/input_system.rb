@@ -20,7 +20,8 @@ module Vanilla
         key = @world.display.keyboard_handler.wait_for_input # Blocking I/O
         message_system = Vanilla::ServiceRegistry.get(:message_system)
 
-        if QUIT_KEYS.include?(key)
+        # While typing an inventory search, q is a letter; Ctrl-C still quits (#240)
+        if QUIT_KEYS.include?(key) && !(key == 'q' && message_system&.typing?)
           @world.queue_command(Vanilla::Commands::ExitCommand.new)
           return
         end

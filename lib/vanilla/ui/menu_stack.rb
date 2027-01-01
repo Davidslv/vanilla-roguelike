@@ -48,6 +48,12 @@ module Vanilla
         pop until empty?
       end
 
+      # Swap the open menu for a new version of itself (a section or search
+      # change), without announcing it as a new menu.
+      def replace_top(menu)
+        @menus[-1] = menu unless empty?
+      end
+
       # Move the focus by `delta` options, wrapping at either end.
       def move_focus(delta)
         return if top.nil? || top.options.empty?

@@ -21,18 +21,65 @@ module Vanilla
       NAME_WIDTH = 22
       # Slots that hold a weapon: an item there is wielded, anywhere else worn.
       HAND_SLOTS = [:left_hand, :right_hand, :both_hands].freeze
+      # Left and Right step through these (#240). Each names the item types it
+      # shows; All shows everything, food and keys included.
+      SECTIONS = [
+        [:all, nil],
+        [:weapons, [:weapon]],
+        [:armour, [:armor]],
+        [:potions, [:potion]],
+        [:scrolls, [:scroll]]
+      ].freeze
+      SECTION_KEYS = ['left/right section', '/ search'].freeze
+      SEARCH_CURSOR = '_'
 
       # @param inventory [Components::InventoryComponent]
-      # @return [UI::Menu] the inventory as a full screen, items keyed by letter
-      def inventory_menu(inventory)
+      # @param section [Integer] index into SECTIONS
+      # @param query [String] search text; items whose name contains it
+      # @param typing [Boolean] whether the player is typing the search
+      # @return [UI::Menu] the inventory as a full screen, items keyed by
+      #   letter. An item keeps its letter in every section and search.
+      def inventory_menu(inventory, section: 0, query: '', typing: false)
         items = inventory.items
-        options = items.first(LETTERS.size).each_with_index.map do |item, index|
+        options = items.first(LETTERS.size).each_with_index.filter_map do |item, index|
+          next unless shown?(item, section, query)
+
           UI::Option.new(key: LETTERS[index], label: list_label(item), action: :select_item, target: item.id)
         end
         UI::Menu.new(title: I18n.t('menu.title.inventory', count: items.size, max: inventory.max_size),
-                     options: options, view: :screen,
-                     detail: items.empty? ? [I18n.t('inventory.empty')] : [],
+                     options: options, view: :screen, id: :inventory,
+                     detail: detail_lines(items, options, section, query, typing),
+                     extra_keys: SECTION_KEYS, hint: typing ? I18n.t('menu.search.typing_hint') : nil,
                      cancel: UI::Option.new(key: 'esc', label: I18n.t('menu.option.back'), action: :close))
+      end
+
+      def shown?(item, section, query)
+        types = SECTIONS[section].last
+        in_section = types.nil? || types.include?(item.get_component(:item)&.item_type)
+        in_section && name(item).downcase.include?(query.downcase)
+      end
+
+      # "< [All] | Weapons | Armour | Potions | Scrolls >", then the search and
+      # a line when nothing is listed
+      def detail_lines(items, options, section, query, typing)
+        lines = [section_bar(section)]
+        lines << "#{I18n.t('menu.search.label')} #{query}#{SEARCH_CURSOR if typing}" if typing || !query.empty?
+        lines << empty_line(items, query) if options.empty?
+        lines
+      end
+
+      def section_bar(current)
+        names = SECTIONS.each_with_index.map do |(key, _types), index|
+          label = I18n.t("menu.section.#{key}")
+          index == current ? "[#{label}]" : label
+        end
+        "< #{names.join(' | ')} >"
+      end
+
+      def empty_line(items, query)
+        return I18n.t('inventory.empty') if items.empty?
+
+        I18n.t(query.empty? ? 'menu.search.none_here' : 'menu.search.no_match')
       end
 
       # @param item [Entity]

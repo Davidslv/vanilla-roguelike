@@ -72,7 +72,7 @@ RSpec.describe 'Inventory screen', type: :integration do # rubocop:disable RSpec
     it 'shows the keys that work on the hint line' do
       press('i')
 
-      expect(screen.last).to eq('a-b or up/down + enter   esc back   q quit')
+      expect(screen.last).to eq('a-b or up/down + enter   left/right section   / search   esc back')
     end
 
     it 'closes with Esc, back to the map' do

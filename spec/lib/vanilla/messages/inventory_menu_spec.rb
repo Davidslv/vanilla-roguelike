@@ -31,7 +31,7 @@ RSpec.describe Vanilla::Messages::InventoryMenu do
     end
 
     it 'says the inventory is empty' do
-      expect(described_class.inventory_menu(inventory).detail).to eq(['Your inventory is empty.'])
+      expect(described_class.inventory_menu(inventory).detail.last).to eq('Your inventory is empty.')
     end
 
     it 'goes back to the map on Esc' do

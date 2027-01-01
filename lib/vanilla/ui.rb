@@ -17,9 +17,12 @@ module Vanilla
     # A question with options. focus: the index of the focused option.
     # cancel: the Option Esc chooses, or nil when the player must choose.
     # view: :box under the map, or :screen in place of it (#240).
-    # detail: lines of text under the title.
-    Menu = Data.define(:title, :options, :focus, :cancel, :view, :detail) do
-      def initialize(title:, options:, cancel:, focus: 0, view: :box, detail: [])
+    # detail: lines of text under the title. id: which menu this is, when its
+    # owner handles more keys than choosing (the inventory's sections and
+    # search). extra_keys: those keys, for the hint line. hint: a whole hint
+    # line in place of the usual one (while typing a search).
+    Menu = Data.define(:title, :options, :focus, :cancel, :view, :detail, :id, :extra_keys, :hint) do
+      def initialize(title:, options:, cancel:, focus: 0, view: :box, detail: [], id: nil, extra_keys: [], hint: nil)
         super
       end
 
