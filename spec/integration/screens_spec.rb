@@ -64,10 +64,10 @@ RSpec.describe 'Screens', type: :integration do
 
   # #239: gold already in the purse, the items named in the title, Esc leaves.
   context 'with a bat that drops items' do
-    let(:seed) { 298_552_098_027_957_014_844_115_317_445_844_451_772 }
+    let(:seed) { 233 }
 
     it 'draws the loot menu' do
-      play('jjjjjjjlhklllll1')
+      play('jjjjjlljj1')
 
       actual, expected = snapshot('loot_menu')
       expect(actual).to eq(expected)
@@ -75,7 +75,7 @@ RSpec.describe 'Screens', type: :integration do
 
     # #240: the inventory in place of the map, items keyed by letter.
     it 'draws the inventory screen' do
-      play('jjjjjjjlhklllll11i')
+      play('jjjjjlljj11i')
 
       actual, expected = snapshot('inventory')
       expect(actual).to eq(expected)
@@ -83,7 +83,7 @@ RSpec.describe 'Screens', type: :integration do
 
     # #240: one item, a line of detail, numbered actions, Esc back.
     it 'draws the item actions screen' do
-      play('jjjjjjjlhklllll11ib')
+      play('jjjjjlljj11ib')
 
       actual, expected = snapshot('item_actions')
       expect(actual).to eq(expected)

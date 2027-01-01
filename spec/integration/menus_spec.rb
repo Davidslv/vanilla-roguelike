@@ -101,17 +101,17 @@ RSpec.describe 'Menus', type: :integration do
   end
 
   describe 'the loot menu' do
-    # The bat on this seed drops 4 gold, an apple and a mace.
-    let(:game) { HeadlessGame.new(seed: 298_552_098_027_957_014_844_115_317_445_844_451_772) }
+    # The bat on this seed drops 8 gold, an apple and a mace.
+    let(:game) { HeadlessGame.new(seed: 233) }
 
     before do
       game.start
-      press('jjjjjjjlhklllll1'.chars) # walk into the bat and attack
+      press('jjjjjlljj1'.chars) # walk into the bat and attack
     end
 
     it 'takes the gold at once and asks about the items in the title' do
-      expect(game.player.get_component(:currency).value).to eq(4)
-      expect(texts.first).to eq('You pick up 4 gold. You have 4 gold.')
+      expect(game.player.get_component(:currency).value).to eq(8)
+      expect(texts.first).to eq('You pick up 8 gold. You have 8 gold.')
       expect(menu.title).to eq('The bat dropped an apple and a mace')
     end
 
@@ -137,11 +137,11 @@ RSpec.describe 'Menus', type: :integration do
   # Proposal 014, Testing: one key, one meaning; and Esc works in every menu
   # or the hint line says "you must choose".
   describe 'every menu on the way' do
-    let(:game) { HeadlessGame.new(seed: 298_552_098_027_957_014_844_115_317_445_844_451_772) }
+    let(:game) { HeadlessGame.new(seed: 233) }
 
     def each_menu_screen
       game.start
-      press('jjjjjjjlhklllll'.chars)
+      press('jjjjjlljj'.chars)
       yield 'fight'
       press(['1'])
       yield 'loot'

@@ -8,7 +8,7 @@ require_relative '../support/headless_game'
 # lists with a prompt, and the cursor at the start of the newest line.
 RSpec.describe 'Screen reader mode', type: :integration do # rubocop:disable RSpec/DescribeClass -- flows through the systems and the linear presenter
   let(:orc_seed) { 192_443_229_114_273_934_045_147_824_572_330_136_675 }
-  let(:goblin_seed) { 298_552_098_027_957_014_844_115_317_445_844_451_772 }
+  let(:bat_seed) { 233 }
   let(:seed) { orc_seed }
   let(:game) { HeadlessGame.new(seed: seed, linear: true) }
   let(:down) { "\e[B" }
@@ -81,10 +81,10 @@ RSpec.describe 'Screen reader mode', type: :integration do # rubocop:disable RSp
   end
 
   context 'with a lettered list' do
-    let(:seed) { goblin_seed }
+    let(:seed) { bat_seed }
 
     it 'reads only the focused item, then the next one as the focus moves' do
-      press(*'jjjjjjjlhklllll11i'.chars)
+      press(*'jjjjjlljj11i'.chars)
       expect(lines.last(4)).to eq(['menu: Inventory 2/20. 2 items.', 'Section: All. Left and right to change.',
                                    'a Apple, 1 of 2', 'Choose a to b, or up and down then Enter. Esc to go back.'])
 

@@ -1,6 +1,6 @@
-Vanilla   Depth 1   Turn 16
-HP 99/100   Gold 4   Lv 1 (XP 2/10)   Not hungry
-Seed 298552098027957014844115317445844451772
+Vanilla   Depth 1   Turn 9
+HP 99/100   Gold 8   Lv 1 (XP 2/10)   Not hungry
+Seed 233
 
 [1mInventory 2/20[0m
 

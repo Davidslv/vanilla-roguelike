@@ -8,8 +8,8 @@ menu: Fight the bat? 2 options.
 Choose 1 or 2. You must choose.
 combat: ! The bat hits you for 1 damage!
 combat: + You slay the bat!
-item: + You pick up 4 gold. You have 4 gold.
-status: HP 99 of 100 (was 100), gold 4 (was 0).
+item: + You pick up 8 gold. You have 8 gold.
+status: HP 99 of 100 (was 100), gold 8 (was 0).
 menu: The bat dropped an apple and a mace. 2 options.
 1 Pick up, 1 of 2
 2 Leave, 2 of 2
