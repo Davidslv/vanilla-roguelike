@@ -34,13 +34,19 @@ module Vanilla
 
       # Print what changed since the last call.
       def present(world, message_system)
+        lines = lines(world, message_system)
+        write(lines) unless lines.empty?
+      end
+
+      # What changed since the last call, as lines, without printing them.
+      # The speech system speaks these (#245).
+      def lines(world, message_system)
         lines = []
         lines << I18n.t('linear.intro', depth: depth(world)) unless @status
         lines.concat(message_lines(message_system)) if @status
         lines.concat(status_lines(world)) # after the messages that explain it
         lines.concat(message_lines(message_system))
         lines.concat(menu_lines(message_system&.menu))
-        write(lines) unless lines.empty?
       end
 
       private

@@ -52,6 +52,7 @@ Find the stairs to go down a level. Each level is a new maze, with more monsters
 | Left and right, `/` | In the inventory: switch section (All, Weapons, Armour, Potions, Scrolls), or search by name. Esc clears the search |
 | `p` or `Ctrl+P` | Message history: the last 100 messages with their turns. Up/down and PgUp/PgDn scroll, `/` searches |
 | `?` | Help: every key |
+| `r` | With speech on: say the last thing again. Any key stops speech |
 | `t` | A status summary: HP, gold, depth, hunger, monsters in view and where, and whether you've found the stairs |
 | `o` | Settings: theme, messages, menu wrap, mouse, pause on danger, bump to attack. Saved in `~/.config/vanilla/settings.yml`; changed ones are marked `*` |
 | Mouse click | On terminals with mouse reporting (kitty, iTerm2, WezTerm and others): click a menu option or inventory line to choose it. The keyboard still does everything |
@@ -77,6 +78,7 @@ Options:
 ./bin/play.rb --theme=high-contrast  # Or standard, colour-blind, mono
 ./bin/play.rb --no-color         # No colour; so does setting NO_COLOR
 ./bin/play.rb --screen-reader    # Screen reader mode; so does VANILLA_SCREEN_READER=1
+./bin/play.rb --speak            # Speak new lines (say, spd-say or espeak-ng); --speech-rate=220 for faster
 ./bin/play.rb --help             # All options
 ```
 

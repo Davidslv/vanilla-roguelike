@@ -221,7 +221,7 @@ module Vanilla
         menu_opened: Event.new(
           "menu_opened",
           "A menu opened on the menu stack",
-          "{ title: String, keys: Array<String> }"
+          "{ title: String, keys: Array<String>, view: Symbol }"
         ),
         menu_focus_moved: Event.new(
           "menu_focus_moved",

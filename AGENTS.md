@@ -68,6 +68,7 @@ Systems run each turn in priority order (equal priorities run in the order they 
 | 4.6 | ProgressionSystem |
 | 4.7 | RegenerationSystem |
 | 5 | MessageSystem |
+| 5.5 | SpeechSystem |
 | 10 | RenderSystem |
 
 ## Rules of the codebase

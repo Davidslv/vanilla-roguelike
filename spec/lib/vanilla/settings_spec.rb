@@ -12,7 +12,7 @@ RSpec.describe Vanilla::Settings do
   after { FileUtils.remove_entry(dir) }
 
   it 'starts from the standard defaults' do
-    expect(described_class::DEFAULT.to_h).to eq(presentation: 'visual', theme: 'standard', verbosity: 'normal', menu_wrap: true, mouse: true,
+    expect(described_class::DEFAULT.to_h).to eq(presentation: 'visual', speech: false, speech_rate: 175, theme: 'standard', verbosity: 'normal', menu_wrap: true, mouse: true,
                                                 pause_on_danger: false, bump_to_attack: false)
   end
 

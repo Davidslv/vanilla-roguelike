@@ -49,6 +49,14 @@ OptionParser.new do |opts|
     options[:screen_reader] = true
   end
 
+  opts.on("--speak", "Speak new lines through say, spd-say or espeak-ng") do
+    options[:speak] = true
+  end
+
+  opts.on("--speech-rate=WPM", Integer, "Speech rate in words per minute (default 175)") do |rate|
+    options[:speech_rate] = rate
+  end
+
   opts.on("--no-color", "No colour (also when NO_COLOR is set)") do
     options[:no_color] = true
   end

@@ -22,6 +22,8 @@ module Vanilla
 
       def update(_unused)
         key = @world.display.keyboard_handler.wait_for_input # Blocking I/O
+        # Any key stops speech (#245; XAG 106: let players interrupt)
+        Vanilla::ServiceRegistry.get(:speech)&.interrupt
         message_system = Vanilla::ServiceRegistry.get(:message_system)
 
         # While typing an inventory search, q is a letter; Ctrl-C still quits (#240)

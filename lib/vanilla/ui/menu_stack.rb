@@ -38,7 +38,7 @@ module Vanilla
 
       def push(menu)
         @menus.push(menu)
-        @emit.call(:menu_opened, { title: menu.title, keys: menu.keys })
+        @emit.call(:menu_opened, { title: menu.title, keys: menu.keys, view: menu.view })
       end
 
       def pop

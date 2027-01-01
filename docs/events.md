@@ -190,7 +190,7 @@
 ### MENU_OPENED
 - **Type**: `menu_opened`
 - **Description**: A menu opened on the menu stack
-- **Data**: { title: String, keys: Array<String> }
+- **Data**: { title: String, keys: Array<String>, view: Symbol }
 
 ### MENU_FOCUS_MOVED
 - **Type**: `menu_focus_moved`

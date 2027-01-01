@@ -99,6 +99,8 @@ en:
       pause_on_danger: "Pause on danger"
       bump_to_attack: "Bump to attack"
       presentation: "Presentation"
+      speech: "Speech"
+      speech_rate: "Speech rate"
     presets:
       later: "You can change this later with o."
       standard:
@@ -106,7 +108,7 @@ en:
         about: "map, colour, hint line"
       vision:
         name: "Vision"
-        about: "screen reader mode: no map, new lines only"
+        about: "screen reader mode and speech: no map"
       low_vision:
         name: "Low vision"
         about: "high-contrast theme, no dimming"
