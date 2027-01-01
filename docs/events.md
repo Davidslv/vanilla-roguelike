@@ -95,7 +95,7 @@
 ### COMBAT_DAMAGE
 - **Type**: `combat_damage`
 - **Description**: Damage was dealt during combat
-- **Data**: { target_id: String, damage: Integer, source_id: String }
+- **Data**: { target_id: String, damage: Integer, source_id: String, source_name: String }
 
 ### COMBAT_DEATH
 - **Type**: `combat_death`

@@ -116,7 +116,7 @@ module Vanilla
         combat_damage: Event.new(
           "combat_damage",
           "Damage was dealt during combat",
-          "{ target_id: String, damage: Integer, source_id: String }"
+          "{ target_id: String, damage: Integer, source_id: String, source_name: String }"
         ),
         combat_death: Event.new(
           "combat_death",

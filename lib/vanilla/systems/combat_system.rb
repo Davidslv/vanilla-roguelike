@@ -40,7 +40,12 @@ module Vanilla
           target_id: target.id,
           damage: damage
         }
-        event_data[:source_id] = source.id if source
+        if source
+          event_data[:source_id] = source.id
+          # The attacker may die in the same fight and leave the world before
+          # the message is written, so its name travels in the event (#249).
+          event_data[:source_name] = source.name
+        end
 
         emit_event(:combat_damage, event_data)
         @logger.debug("[CombatSystem] Applied #{damage} damage to #{target.id}, health now #{health.current_health}")
