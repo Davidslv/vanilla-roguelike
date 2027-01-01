@@ -98,6 +98,8 @@ module Vanilla
         Commands::OpenScreenCommand.new(:history)
       when '?'
         Commands::OpenScreenCommand.new(:help)
+      when 'o' # settings (#243)
+        Commands::OpenScreenCommand.new(:settings)
       when '.', 'z'
         Commands::RestCommand.new
       when 'f', 'F'

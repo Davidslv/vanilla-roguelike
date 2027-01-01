@@ -19,8 +19,13 @@ module Vanilla
 
     QUIT = MAP.last
 
+    # Map keys help lists that the hint line has no room for
+    MAP_MORE = [
+      Binding.new(keys: ['o'], label: 'o', action: 'settings')
+    ].freeze
+
     # The hint line says hjkl to fit under the map; help names the arrows too.
-    MAP_HELP = [MAP.first.with(label: 'hjkl/arrows'), *MAP.drop(1)].freeze
+    MAP_HELP = [MAP.first.with(label: 'hjkl/arrows'), *MAP[1...-1], *MAP_MORE, MAP.last].freeze
 
     # Keys in the fight, loot and item menus
     MENU = [

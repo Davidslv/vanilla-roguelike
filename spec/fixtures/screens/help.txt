@@ -10,6 +10,7 @@ On the map
   i                items
   p                messages
   ?                help
+  o                settings
   q                quit
 
 In a menu

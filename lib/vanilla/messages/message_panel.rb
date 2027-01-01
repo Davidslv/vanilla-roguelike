@@ -15,7 +15,7 @@ module Vanilla
     #   +-----------------------+
     #   hjkl/arrows move   m menu    <- the keys that work right now
     #
-    # The last MESSAGE_COUNT messages, oldest at the top so the newest sits next
+    # The last 5 messages (3 with brief verbosity), oldest at the top so the newest sits next
     # to the menu and hint. Repeats in a row collapse into one line. "!" marks
     # danger and "+" good news (see Tone), so the tone reads without colour.
 
@@ -36,7 +36,6 @@ module Vanilla
         system: :white
       }.freeze
 
-      MESSAGE_COUNT = 5
       # Rows kept for messages, so the menu and hint line don't jump when a
       # message wraps. Older messages drop out before a wrapped one is cut.
       MESSAGE_ROWS = 6
@@ -129,7 +128,8 @@ module Vanilla
 
       # The last messages, oldest first, padded at the top to MESSAGE_ROWS.
       def message_rows
-        blocks = collapsed_messages.first(MESSAGE_COUNT).reverse.map { |entry| message_block(*entry) }
+        # 5 messages, or 3 when the verbosity setting is brief (#243)
+        blocks = collapsed_messages.first(Vanilla::Settings.current.message_count).reverse.map { |entry| message_block(*entry) }
         blocks.shift while blocks.sum(&:size) > MESSAGE_ROWS
         rows = blocks.flatten
         Array.new(MESSAGE_ROWS - rows.size, '') + rows

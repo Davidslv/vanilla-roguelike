@@ -19,6 +19,7 @@ module Vanilla
 
   # game
   require_relative 'vanilla/theme'
+  require_relative 'vanilla/settings'
   require_relative 'vanilla/ui'
   require_relative 'vanilla/keys'
   require_relative 'vanilla/input_handler'
