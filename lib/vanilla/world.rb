@@ -214,7 +214,7 @@ module Vanilla
       item = get_entity(item_id)
       return unless player && item && player.has_component?(:inventory) && item.has_component?(:item)
 
-      player.get_component(:inventory).add_item(item)
+      player.get_component(:inventory).add(item)
     end
   end
 end

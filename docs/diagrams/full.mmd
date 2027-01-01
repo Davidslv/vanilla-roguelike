@@ -429,12 +429,6 @@ classDiagram
       +pickup_all_items()
       +find_items_at_position()
     }
-    class ItemPickupSystem {
-      -logger
-      +initialize()
-      +update()
-    }
-    System <|-- ItemPickupSystem
     class ItemUseSystem {
       -logger
       +initialize()
@@ -1384,8 +1378,6 @@ classDiagram
   ItemDropSystem --> PositionComponent : uses
   ItemDropSystem --> RenderComponent : uses
   ItemDropSystem --> World :  emits_item_dropped
-  ItemPickupSystem --> Logger : uses
-  ItemPickupSystem --> World :  emits_item_picked_up
   ItemUseSystem --> Logger : uses
   ItemUseSystem --> World :  emits_item_used
   LootSystem --> Logger : uses
