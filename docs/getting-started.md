@@ -33,7 +33,7 @@ The game itself only needs `i18n` and `logger`. The rest are test, lint and edit
 ./bin/play.rb
 ```
 
-You are the `@`. Move with `h` `j` `k` `l`. Walk onto `%` to go down a level. Press `q` to quit. The full key list is in the [README](../README.md#playing).
+You are the `@`. Move with `h` `j` `k` `l`. Walk onto `%` to go down a level. Press `q` to quit. The full key list is in the [README](../README.md#keys).
 
 Every run prints its seed at the top of the screen. Pass it back to get the same run:
 
