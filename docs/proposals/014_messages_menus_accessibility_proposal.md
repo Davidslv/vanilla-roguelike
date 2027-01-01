@@ -2,7 +2,7 @@
 
 ## Status
 
-**Accepted** 2026-12-31 (#234), delivered in Epic #246. Drafted 2026-12-31 after a play session where the gold total was nowhere on screen and the Fight/Run menu was hard to tell apart from the messages. Rewritten the same day against current accessibility standards (Xbox Accessibility Guidelines 2023, W3C COGA 2021, AbleGamers APX) and what 2026 terminals can do.
+**Implemented** 2027-01-01 in Epic #246 (PRs #247 to #270). Accepted 2026-12-31 (#234). Still open: a screen reader user's playtest of screen reader mode and speech (#268). Drafted 2026-12-31 after a play session where the gold total was nowhere on screen and the Fight/Run menu was hard to tell apart from the messages. Rewritten the same day against current accessibility standards (Xbox Accessibility Guidelines 2023, W3C COGA 2021, AbleGamers APX) and what 2026 terminals can do.
 
 **Created:** 2026-12-31
 **Project:** vanilla-roguelike
