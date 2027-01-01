@@ -15,6 +15,9 @@ module Vanilla
       @screen = Vanilla::Renderers::Screen.new
       # InputSystem reads the last frame to find the option a click is on (#241)
       Vanilla::ServiceRegistry.register(:screen, @screen)
+      # NO_COLOR, --no-color and --theme pick the colours (#242)
+      theme = Vanilla::Theme.select(env: ENV, no_color: options[:no_color], name: options[:theme])
+      Vanilla::ServiceRegistry.register(:theme, theme)
       # Lines printed again on the main screen once the game leaves the
       # alternate screen (#237): the death summary, then how to replay.
       @farewell = []
@@ -51,6 +54,7 @@ module Vanilla
       @display&.cleanup
       Vanilla::ServiceRegistry.unregister(:game)
       Vanilla::ServiceRegistry.unregister(:screen)
+      Vanilla::ServiceRegistry.unregister(:theme)
     end
 
     # --- State Queries ---

@@ -21,6 +21,8 @@
 #   --delay=SECONDS   pause after each key press (default: 0.6)
 #   --size=COLSxROWS  terminal size (default: 72x40)
 #   --no-gif          skip the GIF (it needs agg: https://github.com/asciinema/agg)
+#   --game-args=ARGS  more options for bin/play.rb, e.g. "--theme=mono" (#242)
+#   --env=NAME=VALUE  an environment variable for the game, e.g. COLORTERM=truecolor
 #
 # Writes DIR/NAME.cast, DIR/NAME.log and DIR/NAME.gif, then prints markdown
 # to paste into the PR description. The run ends by pressing q.
@@ -62,8 +64,13 @@ class SessionRecorder
     end
   end
 
-  def initialize(seed:, keys:, label: 'session', out_dir: 'tmp/evidence', ref: nil, delay: 0.6, size: [72, 40], gif: true)
+  # @param game [Hash] args: more options for bin/play.rb; env: more
+  #   environment variables for it (#242)
+  def initialize(seed:, keys:, label: 'session', out_dir: 'tmp/evidence', ref: nil, delay: 0.6, size: [72, 40], gif: true,
+                 game: {})
     @seed = seed
+    @game_args = game.fetch(:args, [])
+    @extra_env = game.fetch(:env, {})
     @keys = keys
     @label = label
     @out_dir = out_dir
@@ -119,8 +126,9 @@ class SessionRecorder
 
   def play(game_dir, log_dir)
     env = { 'TERM' => 'xterm-256color', 'COLUMNS' => @cols.to_s, 'LINES' => @rows.to_s,
-            'VANILLA_LOG_DIR' => log_dir, 'BUNDLE_GEMFILE' => File.join(game_dir, 'Gemfile') }
-    reader, writer, pid = PTY.spawn(env, 'bundle', 'exec', 'ruby', 'bin/play.rb', "--seed=#{@seed}", chdir: game_dir)
+            'VANILLA_LOG_DIR' => log_dir, 'BUNDLE_GEMFILE' => File.join(game_dir, 'Gemfile') }.merge(@extra_env)
+    reader, writer, pid = PTY.spawn(env, 'bundle', 'exec', 'ruby', 'bin/play.rb', "--seed=#{@seed}", *@game_args,
+                                    chdir: game_dir)
     reader.winsize = [@rows, @cols]
     events = []
     started = Time.now
@@ -200,6 +208,8 @@ if $PROGRAM_NAME == __FILE__
     opts.on('--delay=SECONDS', Float) { |value| options[:delay] = value }
     opts.on('--size=COLSxROWS') { |value| options[:size] = value.split('x').map(&:to_i) }
     opts.on('--no-gif') { options[:gif] = false }
+    opts.on('--game-args=ARGS') { |value| (options[:game] ||= {})[:args] = value.split }
+    opts.on('--env=NAME=VALUE') { |value| ((options[:game] ||= {})[:env] ||= {}).store(*value.split('=', 2)) }
   end.parse!
   abort('--seed and --keys are required. See the top of this file.') unless options[:seed] && options[:keys]
 

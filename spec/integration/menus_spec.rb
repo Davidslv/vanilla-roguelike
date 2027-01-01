@@ -28,7 +28,7 @@ RSpec.describe 'Menus', type: :integration do
   end
 
   def screen_text
-    game.screen.join("\n")
+    game.screen.join("\n").gsub(/\e\[[\d;]*m/, '')
   end
 
   # The option keys in the menu box on screen: "| > 1  Attack" or "| [1] Apple".

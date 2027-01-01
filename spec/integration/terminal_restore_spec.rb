@@ -11,7 +11,7 @@ RSpec.describe 'Restoring the terminal', type: :integration do # rubocop:disable
   let(:seed) { 12_345 }
   let(:keyboard) { HeadlessGame::ScriptedKeyboard.new }
   let(:enter_codes) { "\e[?1049h\e[?25l\e[2J" }
-  let(:leave_codes) { "\e[?25h\e[?1049l" }
+  let(:leave_codes) { "\e[0m\e[?25h\e[?1049l" }
   let(:morgue_dir) { Dir.mktmpdir }
 
   def with_real_game

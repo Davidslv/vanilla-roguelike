@@ -81,7 +81,7 @@ module Vanilla
 
               if is_visible
                 # Currently visible - render normally
-                row_cells += " #{cell.tile || '.'} "
+                row_cells += " #{paint_tile(cell.tile || '.')} "
               elsif is_explored
                 # Explored but not visible - render dimmed (walls only, no entities)
                 # Show the terrain but replace entities with floor
@@ -104,7 +104,7 @@ module Vanilla
               end
             else
               # FOV disabled - render normally
-              row_cells += " #{cell.tile || '.'} "
+              row_cells += " #{paint_tile(cell.tile || '.')} "
               row_cells += col == grid.columns - 1 ? "|" : (cell.linked?(cell.east) ? " " : "|")
               row_walls += cell.linked?(cell.south) ? "   +" : "---+"
             end
@@ -132,8 +132,11 @@ module Vanilla
         @frame = []
       end
 
+      # The frame goes to the screen in the player's theme (#242). #frame
+      # itself stays plain text.
       def present
-        @screen.draw(@frame)
+        theme = Vanilla::Theme.current
+        @screen.draw(@frame.map { |line| theme.line(line) })
       end
 
       private
@@ -175,7 +178,23 @@ module Vanilla
         label = "HP #{@player_health}/#{@player_max_health}"
         share = @player_health.to_f / @player_max_health
         cue = HP_CUES.find { |limit, _word| share <= limit }&.last
-        cue ? "#{label} (#{cue})" : label
+        cue ? Vanilla::Theme.current.paint(:danger, "#{label} (#{cue})") : label
+      end
+
+      # Tiles by role, so each theme can colour them (#242)
+      TILE_ROLES = {
+        Vanilla::Support::TileType::PLAYER => :player,
+        Vanilla::Support::TileType::MONSTER => :monster,
+        Vanilla::Support::TileType::DRAGON => :monster,
+        Vanilla::Support::TileType::STAIRS => :stairs,
+        Vanilla::Support::TileType::GOLD => :item,
+        Vanilla::Support::TileType::WEAPON => :item,
+        Vanilla::Support::TileType::ARMOR => :item
+      }.freeze
+
+      def paint_tile(tile)
+        role = TILE_ROLES[tile]
+        role ? Vanilla::Theme.current.paint(role, tile) : tile
       end
 
       # "Lv 2 (XP 14/20)": level, total XP and the total needed for the next level.

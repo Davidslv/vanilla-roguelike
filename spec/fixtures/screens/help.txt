@@ -2,7 +2,7 @@ Vanilla   Depth 1   Turn 0
 HP 100/100   Gold 0   Lv 1 (XP 0/10)   Not hungry
 Seed 192443229114273934045147824572330136675
 
-Help: every key
+[1mHelp: every key[0m
 
 On the map
   hjkl/arrows      move

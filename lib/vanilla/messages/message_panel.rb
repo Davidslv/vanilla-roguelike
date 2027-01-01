@@ -43,10 +43,8 @@ module Vanilla
       THIS_TURN = '>'
       EARLIER = ' '
 
-      # The focused option of a menu on the menu stack is drawn in reverse
-      # video as well as marked with ">", so it reads without colour (#239).
-      REVERSE_VIDEO = "\e[7m"
-      NORMAL_VIDEO = "\e[0m"
+      # The focused option is marked with ">" and drawn in the theme's focus
+      # style, reverse video in every theme, so it reads without colour (#239).
       FOCUS_MARK = '>'
 
       attr_reader :x, :y, :width, :height, :message_log
@@ -97,7 +95,7 @@ module Vanilla
       #
       #   a-b or up/down + enter   esc back   q quit
       def screen_lines(menu)
-        rows = [menu.title, '']
+        rows = [Vanilla::Theme.current.paint(:title, menu.title), '']
         rows.concat(menu.detail, ['']) unless menu.detail.empty?
         rows.concat(menu.options.each_with_index.map { |option, index| screen_option(option, index == menu.focus) })
         rows << '' unless menu.options.empty?
@@ -150,10 +148,22 @@ module Vanilla
         text = message.translated_text.to_s
         text += " (x#{count})" if count > 1
         marker = message.turn == Vanilla.game_turn ? THIS_TURN : EARLIER
-        prefix = [marker, Tone.prefix_for(message.content)].compact.join(' ') + ' '
+        tone = Tone.prefix_for(message.content)
+        prefix = [marker, tone].compact.join(' ') + ' '
+        role = message_role(tone, marker)
         wrap(text, @width - prefix.length).each_with_index.map do |row, index|
-          (index.zero? ? prefix : ' ' * prefix.length) + row
+          plain = (index.zero? ? prefix : ' ' * prefix.length) + row
+          role ? Vanilla::Theme.current.paint(role, plain) : plain
         end
+      end
+
+      # Danger and good news in their colours; older lines dimmed where the
+      # theme dims (#242). The > marker and ! and + carry the meaning anyway.
+      def message_role(tone, marker)
+        return :danger if tone == Tone::DANGER_PREFIX
+        return :good if tone == Tone::GOOD_PREFIX
+
+        :dim if marker == EARLIER
       end
 
       # --- Menus on the menu stack (#239) ---
@@ -164,18 +174,19 @@ module Vanilla
       # +------------------------+
       def stack_menu_box(menu)
         rows = menu.options.each_with_index.map { |option, index| focus_line(option, index == menu.focus) }
-        ["+#{"-- #{menu.title} ".ljust(box_width, '-')}+", *rows, "+#{'-' * box_width}+"]
+        top = "+#{"-- #{menu.title} ".ljust(box_width, '-')}+"
+        [top.sub(menu.title, Vanilla::Theme.current.paint(:title, menu.title)), *rows, "+#{'-' * box_width}+"]
       end
 
       def focus_line(option, focused)
         inner = box_width - 1
         text = "#{focused ? FOCUS_MARK : ' '} #{option.key}  #{option.label}"[0, inner].ljust(inner)
-        focused ? "| #{REVERSE_VIDEO}#{text}#{NORMAL_VIDEO}|" : "| #{text}|"
+        focused ? "| #{Vanilla::Theme.current.paint(:focus, text)}|" : "| #{text}|"
       end
 
       def screen_option(option, focused)
         text = " #{focused ? FOCUS_MARK : ' '} #{option.key}  #{option.label}"
-        focused ? "#{REVERSE_VIDEO}#{text}#{NORMAL_VIDEO}" : text
+        focused ? Vanilla::Theme.current.paint(:focus, text) : text
       end
 
       # "1-2 or up/down + enter   esc leave   q quit", or "you must choose"
