@@ -21,7 +21,8 @@ module Vanilla
 
     # Map keys help lists that the hint line has no room for
     MAP_MORE = [
-      Binding.new(keys: ['o'], label: 'o', action: 'settings')
+      Binding.new(keys: ['o'], label: 'o', action: 'settings'),
+      Binding.new(keys: ['t'], label: 't', action: 'status summary')
     ].freeze
 
     # The hint line says hjkl to fit under the map; help names the arrows too.

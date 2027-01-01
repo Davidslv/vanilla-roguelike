@@ -39,20 +39,21 @@ RSpec.describe 'Settings', type: :integration do
       press('o')
 
       expect(menu.title).to eq('Settings')
-      expect(screen).to include(match(/1  Theme +standard\z/), match(/6  Bump to attack +off\z/))
+      expect(screen).to include(match(/1  Presentation +visual\z/), match(/2  Theme +standard\z/),
+                                match(/7  Bump to attack +off\z/))
       expect(screen.grep(/\A\+---\+/)).to be_empty
     end
 
     it 'steps a setting to its next value, marks it with *, and saves it' do
-      press('o', '1')
+      press('o', '2')
 
       expect(settings.theme).to eq('high-contrast')
-      expect(screen).to include(match(/1  Theme +high-contrast \*\z/))
+      expect(screen).to include(match(/2  Theme +high-contrast \*\z/))
       expect(Vanilla::Settings.load(path).theme).to eq('high-contrast')
     end
 
     it 'switches the theme at once' do
-      press('o', '1')
+      press('o', '2')
 
       expect(Vanilla::Theme.current.name).to eq(:high_contrast)
     end
@@ -76,12 +77,12 @@ RSpec.describe 'Settings', type: :integration do
       press(esc)
 
       expect(menu.title).to eq('How do you want to play?')
-      expect(menu.options.map(&:key)).to eq(%w[1 2 3 4])
+      expect(menu.options.map(&:key)).to eq(%w[1 2 3 4 5])
     end
 
     it 'applies and saves the chosen preset' do
       game.message_system.open_presets
-      press('3')
+      press('4') # Reading
 
       expect(settings).to have_attributes(verbosity: 'brief', pause_on_danger: true)
       expect(Vanilla::Settings.load(path)).to eq(settings)

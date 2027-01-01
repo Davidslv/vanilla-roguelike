@@ -39,7 +39,8 @@ module Vanilla
       # Run FOV system once before first render to ensure player is visible
       @fov_system&.update(nil)
       @logger.debug("[Game] Game#start - Rendering")
-      @screen.enter(features: detect_terminal_features)
+      # Screen reader mode keeps the main screen, so scrollback holds the run (#244)
+      @screen.enter(features: detect_terminal_features) unless Vanilla::Settings.current.screen_reader?
       offer_presets
       render
       @logger.debug("[Game] Game#start - Starting game loop")
@@ -138,6 +139,7 @@ module Vanilla
     # and seed, then one key to leave.
     def show_game_over
       render
+      end_screen_reader_line
       say I18n.t('death.summary', floor: @world.game_over[:floor], seed: @seed)
       write_morgue
       show_high_scores(record_score)
@@ -182,6 +184,13 @@ module Vanilla
 
     # Hands the terminal back, even after a crash or Ctrl+C, and leaves the
     # death summary and the seed in the shell's scrollback.
+    # Screen reader mode leaves the cursor at the start of the newest line
+    # (#244); the game's own closing lines start a new one instead of
+    # writing over it.
+    def end_screen_reader_line
+      puts if Vanilla::Settings.current.screen_reader?
+    end
+
     # Only at a real terminal: specs and pipes get today's input (#241).
     def detect_terminal_features
       return Vanilla::Renderers::TerminalFeatures::NONE unless $stdout.tty?
@@ -197,6 +206,10 @@ module Vanilla
       saved = Vanilla::Settings.load(path)
       @first_launch = saved.nil?
       settings = saved || Vanilla::Settings::DEFAULT
+      # --screen-reader or VANILLA_SCREEN_READER=1 for this run, not saved (#244)
+      if options[:screen_reader] || ENV['VANILLA_SCREEN_READER'] == '1'
+        settings = settings.with(presentation: 'screen-reader')
+      end
       Vanilla::ServiceRegistry.register(:settings, settings)
       Vanilla::ServiceRegistry.register(:settings_path, path)
       Vanilla::ServiceRegistry.register(:no_color, options[:no_color] || false)
@@ -213,6 +226,7 @@ module Vanilla
     end
 
     def leave_screen
+      end_screen_reader_line
       @screen.leave
       puts @farewell
       puts I18n.t('farewell.replay', seed: @seed)

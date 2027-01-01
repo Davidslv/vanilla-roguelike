@@ -1,0 +1,30 @@
+Vanilla. Depth 1. Press ? for help, t for a status summary.
+status: HP 100 of 100, gold 0, depth 1, level 1, not hungry.
+turn 1: A goblin appears!
+combat: You bump into a goblin.
+menu: Fight the goblin? 2 options.
+1 Attack, 1 of 2
+2 Run away, 2 of 2
+Choose 1 or 2. You must choose.
+combat: ! The goblin hits you for 1 damage!
+combat: + You slay the goblin!
+item: + You pick up 4 gold. You have 4 gold.
+status: HP 99 of 100 (was 100), gold 4 (was 0).
+menu: The goblin dropped an apple and a mace. 2 options.
+1 Pick up, 1 of 2
+2 Leave, 2 of 2
+Choose 1 or 2. Esc to leave it.
+item: + You pick up an apple and a mace.
+menu: Inventory 2/20. 2 items.
+Section: All. Left and right to change.
+a Apple, 1 of 2
+Choose a to b, or up and down then Enter. Esc to go back.
+b Mace, 2 of 2
+menu: Mace. 2 options.
+1 Equip, 1 of 2
+2 Drop, 2 of 2
+Choose 1 or 2. Esc to go back to the inventory.
+menu: Inventory 2/20. 2 items.
+Section: All. Left and right to change.
+b Mace, 2 of 2
+Choose a to b, or up and down then Enter. Esc to go back.

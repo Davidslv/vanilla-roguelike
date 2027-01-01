@@ -45,6 +45,10 @@ OptionParser.new do |opts|
     options[:theme] = name
   end
 
+  opts.on("--screen-reader", "Screen reader mode: no map, new lines only (also VANILLA_SCREEN_READER=1)") do
+    options[:screen_reader] = true
+  end
+
   opts.on("--no-color", "No colour (also when NO_COLOR is set)") do
     options[:no_color] = true
   end

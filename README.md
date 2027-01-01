@@ -52,6 +52,7 @@ Find the stairs to go down a level. Each level is a new maze, with more monsters
 | Left and right, `/` | In the inventory: switch section (All, Weapons, Armour, Potions, Scrolls), or search by name. Esc clears the search |
 | `p` or `Ctrl+P` | Message history: the last 100 messages with their turns. Up/down and PgUp/PgDn scroll, `/` searches |
 | `?` | Help: every key |
+| `t` | A status summary: HP, gold, depth, hunger, monsters in view and where, and whether you've found the stairs |
 | `o` | Settings: theme, messages, menu wrap, mouse, pause on danger, bump to attack. Saved in `~/.config/vanilla/settings.yml`; changed ones are marked `*` |
 | Mouse click | On terminals with mouse reporting (kitty, iTerm2, WezTerm and others): click a menu option or inventory line to choose it. The keyboard still does everything |
 | `1`, `2`, ... | Pick an option in the fight, loot or item menu (the key is shown next to it) |
@@ -61,6 +62,8 @@ Find the stairs to go down a level. Each level is a new maze, with more monsters
 | `q` or `Ctrl+C` | Quit |
 
 The first time you play, the game asks how you want to play: Standard, Low vision (high-contrast theme), Reading (fewer messages, pause on danger) or Colour-blind. Change any of it later with `o`. Pause on danger stops for a key when a monster comes into view or your HP falls to a quarter, so a held key can't walk you into trouble.
+
+**Screen reader mode** (`--screen-reader`, `VANILLA_SCREEN_READER=1`, the Vision preset, or Presentation in `o`) draws no map and never redraws. It prints only new lines, each labelled (`turn 3:`, `combat:`, `item:`, `status:`, `menu:`), reads menus as numbered lists with a prompt, and leaves the cursor at the start of the newest line. The terminal's scrollback keeps the whole run. Use `t` for where things are.
 
 > [!IMPORTANT]
 > You get hungry as you play. Every action that takes time uses up food, and the HUD warns you with `Hungry`, then `Weak`, then `Starving`. Starving costs health each turn and can kill you. Monsters sometimes drop apples: pick them up, then eat one with `m`, `i`, the apple's number, then `1`.
@@ -73,6 +76,7 @@ Options:
 ./bin/play.rb --dev-mode         # See the whole map (field of view off)
 ./bin/play.rb --theme=high-contrast  # Or standard, colour-blind, mono
 ./bin/play.rb --no-color         # No colour; so does setting NO_COLOR
+./bin/play.rb --screen-reader    # Screen reader mode; so does VANILLA_SCREEN_READER=1
 ./bin/play.rb --help             # All options
 ```
 

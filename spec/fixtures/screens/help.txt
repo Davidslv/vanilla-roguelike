@@ -11,6 +11,7 @@ On the map
   p                messages
   ?                help
   o                settings
+  t                status summary
   q                quit
 
 In a menu

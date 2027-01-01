@@ -98,11 +98,15 @@ en:
       mouse: "Mouse"
       pause_on_danger: "Pause on danger"
       bump_to_attack: "Bump to attack"
+      presentation: "Presentation"
     presets:
       later: "You can change this later with o."
       standard:
         name: "Standard"
         about: "map, colour, hint line"
+      vision:
+        name: "Vision"
+        about: "screen reader mode: no map, new lines only"
       low_vision:
         name: "Low vision"
         about: "high-contrast theme, no dimming"
@@ -163,6 +167,47 @@ en:
   # Printed on the main screen after the game ends (#237).
   farewell:
     replay: "Play this dungeon again: ./bin/play.rb --seed=%{seed}"
+
+  # The t status summary (#244)
+  summary:
+    hp: "HP %{current} of %{max}."
+    gold: "Gold %{gold}."
+    depth: "Depth %{depth}."
+    hunger: "%{label}."
+    not_hungry: "Not hungry."
+    none_in_view: "No monsters in view."
+    in_view:
+      one: "%{count} monster in view: %{list}."
+      other: "%{count} monsters in view: %{list}."
+    north: "north"
+    south: "south"
+    east: "east"
+    west: "west"
+    stairs_found: "Stairs found."
+    stairs_not_found: "Stairs not found yet."
+
+  # Screen reader mode (#244)
+  linear:
+    intro: "Vanilla. Depth %{depth}. Press ? for help, t for a status summary."
+    status_first: "HP %{current} of %{max}, gold %{gold}, depth %{depth}, level %{level}, %{hunger}."
+    menu_options:
+      one: "%{count} option."
+      other: "%{count} options."
+    menu_items:
+      one: "%{count} item."
+      other: "%{count} items."
+    position: "%{position} of %{count}"
+    choose_one: "Choose %{key}."
+    choose_two: "Choose %{first} or %{last}."
+    choose_range: "Choose %{first} to %{last}."
+    choose_letters: "Choose %{first} to %{last}, or up and down then Enter."
+    must_choose: "You must choose."
+    section: "Section: %{section}. Left and right to change."
+    esc:
+      close: "Esc to go back."
+      back: "Esc to go back to the inventory."
+      leave_loot: "Esc to leave it."
+      resume: "Esc to go on."
 
   high_scores:
     title: "High scores"

@@ -8,6 +8,7 @@ require_relative '../messages/message_manager'
 require_relative '../messages/inventory_menu'
 require_relative '../messages/history_menu'
 require_relative '../messages/settings_menu'
+require_relative '../messages/status_summary'
 require_relative '../messages/words'
 require_relative '../ui'
 
@@ -120,6 +121,12 @@ module Vanilla
         when :settings then @menu_stack.open(SettingsMenu.settings_menu(Vanilla::Settings.current))
         else show_history
         end
+      end
+
+      # t (#244): the whole situation as one line in the log
+      def add_status_summary
+        add_message(Vanilla::Messages::StatusSummary.text(@world), category: :status)
+        process_message_queue
       end
 
       # The first launch (#243): how do you want to play?
