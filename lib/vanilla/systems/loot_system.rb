@@ -47,7 +47,7 @@ module Vanilla
         apple.add_component(Vanilla::Components::ItemComponent.new(
           name: "Apple",
           item_type: :food,
-          stackable: false
+          stackable: true
         ))
         
         # Add consumable component with heal effect
