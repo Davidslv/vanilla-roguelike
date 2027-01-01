@@ -39,6 +39,44 @@ RSpec.describe Vanilla::Components::InventoryComponent do
     end
   end
 
+  # #231: stacks matched on item type only, so a Strength Potion joined a
+  # Healing Potion stack and was lost. And a full bag refused an item it
+  # could have stacked.
+  describe 'stacking' do
+    def potion(name)
+      Vanilla::Entities::Entity.new.tap do |entity|
+        entity.add_component(Vanilla::Components::ItemComponent.new(name: name, item_type: :potion, stackable: true))
+      end
+    end
+
+    def names_and_counts(inventory)
+      inventory.items.map { |item| [item.get_component(:item).name, item.get_component(:item).stack_size] }
+    end
+
+    it 'keeps different potions in separate stacks' do
+      inventory = described_class.new
+      3.times { inventory.add(potion('Healing Potion')) }
+      inventory.add(potion('Strength Potion'))
+
+      expect(names_and_counts(inventory)).to eq([['Healing Potion', 3], ['Strength Potion', 1]])
+    end
+
+    it 'stacks onto an existing stack when the bag is full' do
+      inventory = described_class.new(max_size: 1)
+      inventory.add(potion('Healing Potion'))
+
+      expect(inventory.add(potion('Healing Potion'))).to be(true)
+      expect(names_and_counts(inventory)).to eq([['Healing Potion', 2]])
+    end
+
+    it 'still refuses a different item when the bag is full' do
+      inventory = described_class.new(max_size: 1)
+      inventory.add(potion('Healing Potion'))
+
+      expect(inventory.add(potion('Strength Potion'))).to be(false)
+    end
+  end
+
   describe '#add' do
     let(:item) do
       Vanilla::Entities::Entity.new.tap do |e|
