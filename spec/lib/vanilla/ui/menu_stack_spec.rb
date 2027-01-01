@@ -33,7 +33,7 @@ RSpec.describe Vanilla::UI::MenuStack do
       stack.open(fight)
 
       expect(stack.top).to eq(fight)
-      expect(events.last).to eq([:menu_opened, { title: 'Fight the orc?', keys: %w[1 2] }])
+      expect(events.last).to eq([:menu_opened, { title: 'Fight the orc?', keys: %w[1 2], view: :box }])
     end
 
     it 'replaces the open menu, so stale options cannot survive (#208)' do

@@ -102,6 +102,8 @@ module Vanilla
       @world.add_system(Vanilla::Systems::RegenerationSystem.new(@world), 4.7)
       message_system = Vanilla::Systems::MessageSystem.new(@world)
       @world.add_system(message_system, 5) # Add MessageSystem to world systems so update() is called
+      # Self-voicing, after this frame's messages (#245); silent unless speech is on
+      @world.add_system(Vanilla::Systems::SpeechSystem.new(@world, voice: Vanilla::Speech::Voice.find), 5.5)
       Vanilla::ServiceRegistry.register(:message_system, message_system)
       @world.add_system(Vanilla::Systems::RenderSystem.new(@world, @difficulty, @seed, screen: @screen), 10) # Render last
     end
@@ -206,15 +208,21 @@ module Vanilla
       saved = Vanilla::Settings.load(path)
       @first_launch = saved.nil?
       settings = saved || Vanilla::Settings::DEFAULT
-      # --screen-reader or VANILLA_SCREEN_READER=1 for this run, not saved (#244)
-      if options[:screen_reader] || ENV['VANILLA_SCREEN_READER'] == '1'
-        settings = settings.with(presentation: 'screen-reader')
-      end
+      settings = run_options(settings, options)
       Vanilla::ServiceRegistry.register(:settings, settings)
       Vanilla::ServiceRegistry.register(:settings_path, path)
       Vanilla::ServiceRegistry.register(:no_color, options[:no_color] || false)
       theme = Vanilla::Theme.select(env: ENV, no_color: options[:no_color], name: options[:theme] || settings.theme)
       Vanilla::ServiceRegistry.register(:theme, theme)
+    end
+
+    # Options for this run only, not saved: --screen-reader or
+    # VANILLA_SCREEN_READER=1 (#244), --speak and --speech-rate (#245)
+    def run_options(settings, options)
+      settings = settings.with(presentation: 'screen-reader') if options[:screen_reader] || ENV['VANILLA_SCREEN_READER'] == '1'
+      settings = settings.with(speech: true) if options[:speak]
+      settings = settings.with(speech_rate: options[:speech_rate]) if options[:speech_rate]
+      settings
     end
 
     # The first launch at a real terminal asks how you want to play (#243).
@@ -232,8 +240,10 @@ module Vanilla
       puts I18n.t('farewell.replay', seed: @seed)
     end
 
+    # Draw the frame, then speak what is new in it (#245)
     def render
       @world.systems.find { |s, _| s.is_a?(Vanilla::Systems::RenderSystem) }[0].update(nil)
+      Vanilla::ServiceRegistry.get(:speech)&.speak_new
     end
   end
 end

@@ -190,6 +190,7 @@ Systems contain the logic that operates on entities with specific component comb
 | 4.6 | ProgressionSystem | Adds XP from kills and levels up on doubling thresholds |
 | 4.7 | RegenerationSystem | Heals 1 HP after 8 turns without damage, not while starving |
 | 5 | MessageSystem | Message log, and the menus on `UI::MenuStack` |
+| 5.5 | SpeechSystem | Speaks new lines when speech is on (#245) |
 | 10 | RenderSystem | Draws the frame |
 
 `World#add_system` keeps systems sorted by priority. Systems with the same priority run in the order they were added, so Combat, Collision and Loot run in that order.

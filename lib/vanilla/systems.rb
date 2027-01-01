@@ -23,6 +23,7 @@ module Vanilla
     require_relative 'systems/collision_system'
     require_relative 'systems/combat_system'
     require_relative 'systems/message_system'
+    require_relative 'systems/speech_system'
     require_relative 'systems/monster_system'
     require_relative 'systems/monster_ai_system'
     require_relative 'systems/render_system'

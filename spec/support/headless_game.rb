@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require 'stringio'
+
 # Drives the real game headlessly for integration specs (Proposal 012).
 #
 # HeadlessGame builds the world exactly the way Vanilla::Game#setup_world does,
@@ -49,7 +51,40 @@ class HeadlessGame
     end
   end
 
-  attr_reader :world, :event_manager, :message_system, :seed
+  attr_reader :world, :event_manager, :message_system, :seed, :voice, :clock, :bell
+
+  # Stands in for Vanilla::Speech::Voice: keeps what it was asked to say.
+  class FakeVoice
+    attr_reader :spoken, :stops
+
+    def initialize
+      @spoken = []
+      @stops = 0
+    end
+
+    def speak(text, rate:)
+      @spoken << [text, rate]
+    end
+
+    def stop
+      @stops += 1
+    end
+  end
+
+  # Seconds that only move when a spec says so.
+  class FakeClock
+    def initialize
+      @now = 0.0
+    end
+
+    def call
+      @now
+    end
+
+    def advance(seconds)
+      @now += seconds
+    end
+  end
 
   # @param linear [Boolean] also run the screen reader presentation (#244),
   #   and keep what it prints; see #transcript
@@ -97,10 +132,12 @@ class HeadlessGame
     present_linear
   end
 
-  # As the real RenderSystem does in screen reader mode, after each frame.
-  # It only reads, so the game plays exactly as it does on the map.
+  # As Game#render does after each frame: the screen reader presentation
+  # (#244) and speech (#245). Both only read, so the game plays exactly as
+  # it does on the map.
   def present_linear
     @linear&.present(@world, @message_system)
+    @speech&.speak_new
   end
 
   # --- State readers for assertions ---
@@ -191,6 +228,7 @@ class HeadlessGame
     Vanilla::ServiceRegistry.unregister(:event_manager)
     Vanilla::ServiceRegistry.unregister(:message_system)
     Vanilla::ServiceRegistry.unregister(:screen)
+    Vanilla::ServiceRegistry.unregister(:speech)
     srand(@previous_seed)
   end
 
@@ -236,5 +274,12 @@ class HeadlessGame
     @message_system = Vanilla::Systems::MessageSystem.new(@world)
     @world.add_system(@message_system, 5)
     Vanilla::ServiceRegistry.register(:message_system, @message_system)
+    # A voice that records instead of speaking, a clock the spec moves, and a
+    # bell that rings into a string (#245)
+    @voice = FakeVoice.new
+    @clock = FakeClock.new
+    @bell = StringIO.new
+    @speech = Vanilla::Systems::SpeechSystem.new(@world, voice: @voice, clock: @clock, bell: @bell)
+    @world.add_system(@speech, 5.5)
   end
 end

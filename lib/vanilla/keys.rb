@@ -50,12 +50,19 @@ module Vanilla
       Binding.new(keys: ['/'], label: '/', action: 'search')
     ].freeze
 
+    # Keys that work only with speech on (#245)
+    SPEECH = [
+      Binding.new(keys: ['r'], label: 'r', action: 'repeat the last thing said'),
+      Binding.new(keys: [], label: 'any key', action: 'stop speaking')
+    ].freeze
+
     # The help screen (?), one heading per place the keys work
     HELP = [
       ['On the map', MAP_HELP],
       ['In a menu', MENU],
       ['In the inventory', INVENTORY],
-      ['In the message history', HISTORY]
+      ['In the message history', HISTORY],
+      ['With speech on', SPEECH]
     ].freeze
 
     HINT_GAP = '   '

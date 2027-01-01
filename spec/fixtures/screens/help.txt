@@ -30,4 +30,8 @@ In the message history
   pgup/pgdn        scroll one page
   /                search
 
+With speech on
+  r                repeat the last thing said
+  any key          stop speaking
+
 esc back   q quit

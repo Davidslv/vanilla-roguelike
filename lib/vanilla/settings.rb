@@ -11,11 +11,15 @@ module Vanilla
   #
   # UI settings only: never read by game systems except to decide what to
   # show, and never part of a save or a replay.
-  class Settings < Data.define(:presentation, :theme, :verbosity, :menu_wrap, :mouse, :pause_on_danger, :bump_to_attack)
+  class Settings < Data.define(:presentation, :speech, :speech_rate, :theme, :verbosity, :menu_wrap, :mouse,
+                               :pause_on_danger, :bump_to_attack)
     # The values each setting may take, in the order the settings screen steps through them.
     CHOICES = {
       # visual: the map and full screens; screen-reader: new lines only (#244)
       presentation: ['visual', 'screen-reader'],
+      # Self-voicing through say, spd-say or espeak-ng (#245); rate in words per minute
+      speech: [false, true],
+      speech_rate: [175, 220, 260, 140],
       theme: Theme::NAMES.keys,
       verbosity: ['normal', 'brief'],
       menu_wrap: [true, false],
@@ -29,7 +33,7 @@ module Vanilla
     # The first-launch choices, in the order the presets screen lists them
     PRESETS = {
       standard: { settings: DEFAULT },
-      vision: { settings: DEFAULT.with(presentation: 'screen-reader') },
+      vision: { settings: DEFAULT.with(presentation: 'screen-reader', speech: true) },
       low_vision: { settings: DEFAULT.with(theme: 'high-contrast') },
       reading: { settings: DEFAULT.with(verbosity: 'brief', pause_on_danger: true) },
       colour_blind: { settings: DEFAULT.with(theme: 'colour-blind') }
@@ -66,7 +70,8 @@ module Vanilla
     # The value after this one, wrapping: what choosing a setting does.
     def next_value(key)
       choices = CHOICES.fetch(key)
-      choices[(choices.index(public_send(key)) + 1) % choices.size]
+      # A value from the command line (--speech-rate=200) steps to the first choice
+      choices[((choices.index(public_send(key)) || -1) + 1) % choices.size]
     end
 
     # Whether a setting differs from the default. The settings screen marks it *.
