@@ -372,20 +372,16 @@ RSpec.describe Vanilla::World do
       end
 
       it 'handles add_to_inventory commands' do
-        player = instance_double("Entity", id: "player-1")
-        item = instance_double("Entity", id: "item-1")
-        inventory = instance_double("InventoryComponent")
-
-        allow(player).to receive(:has_component?).with(:inventory).and_return(true)
-        allow(player).to receive(:get_component).with(:inventory).and_return(inventory)
-        allow(item).to receive(:has_component?).with(:item).and_return(true)
-
+        inventory = Vanilla::Components::InventoryComponent.new
+        player = Vanilla::Entities::Entity.new(id: 'player-1').tap { |entity| entity.add_component(inventory) }
+        item = Vanilla::Entities::Entity.new(id: 'item-1')
+        item.add_component(Vanilla::Components::ItemComponent.new(name: 'Dagger'))
         world.add_entity(player)
         world.add_entity(item)
 
-        expect(inventory).to receive(:add_item).with(item)
+        world.send(:handle_command, :add_to_inventory, { player_id: 'player-1', item_id: 'item-1' })
 
-        world.send(:handle_command, :add_to_inventory, { player_id: "player-1", item_id: "item-1" })
+        expect(inventory.items).to eq([item])
       end
 
       it 'logs an error for change_level commands (deprecated)' do
@@ -402,36 +398,31 @@ RSpec.describe Vanilla::World do
     end
 
     describe '#add_to_inventory' do
-      it 'adds item to player inventory when both have required components' do
-        player = instance_double("Entity", id: "player-1")
-        item = instance_double("Entity", id: "item-1")
-        inventory = instance_double("InventoryComponent")
-
-        allow(player).to receive(:has_component?).with(:inventory).and_return(true)
-        allow(player).to receive(:get_component).with(:inventory).and_return(inventory)
-        allow(item).to receive(:has_component?).with(:item).and_return(true)
-
-        world.add_entity(player)
-        world.add_entity(item)
-
-        expect(inventory).to receive(:add_item).with(item)
-
-        world.send(:add_to_inventory, "player-1", "item-1")
+      # Real components, not doubles: a double of InventoryComponent accepted
+      # #add_item, a method it doesn't have (#225).
+      def real_entity(id, *components)
+        Vanilla::Entities::Entity.new(id: id).tap { |entity| components.each { |c| entity.add_component(c) } }
       end
 
-      it 'does nothing when player or item lack required components' do
-        player = instance_double("Entity", id: "player-1")
-        item = instance_double("Entity", id: "item-1")
-
-        allow(player).to receive(:has_component?).with(:inventory).and_return(false)
-        allow(item).to receive(:has_component?).with(:item).and_return(true)
-
+      it 'puts the item in the player inventory' do
+        inventory = Vanilla::Components::InventoryComponent.new
+        player = real_entity('player-1', inventory)
+        item = real_entity('item-1', Vanilla::Components::ItemComponent.new(name: 'Dagger'))
         world.add_entity(player)
         world.add_entity(item)
 
-        # No expectations on inventory.add_item - it should not be called
+        world.send(:add_to_inventory, 'player-1', 'item-1')
 
-        world.send(:add_to_inventory, "player-1", "item-1")
+        expect(inventory.items).to eq([item])
+      end
+
+      it 'does nothing when the player has no inventory' do
+        player = real_entity('player-1')
+        item = real_entity('item-1', Vanilla::Components::ItemComponent.new(name: 'Dagger'))
+        world.add_entity(player)
+        world.add_entity(item)
+
+        expect { world.send(:add_to_inventory, 'player-1', 'item-1') }.not_to raise_error
       end
     end
 
