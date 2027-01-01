@@ -6,6 +6,7 @@ require_relative 'commands/null_command'
 require_relative 'commands/no_op_command'
 require_relative 'commands/change_level_command'
 require_relative 'commands/open_inventory_command'
+require_relative 'commands/open_screen_command'
 require_relative 'commands/attack_command'
 require_relative 'commands/run_away_command'
 require_relative 'commands/use_item_command'
@@ -93,6 +94,10 @@ module Vanilla
         Commands::MoveCommand.new(entity, :west)
       when 'i', 'm' # the inventory (#240); m is the old key
         Commands::OpenInventoryCommand.new
+      when 'p', "\u0010" # p or Ctrl-P: the message history (#240)
+        Commands::OpenScreenCommand.new(:history)
+      when '?'
+        Commands::OpenScreenCommand.new(:help)
       when '.', 'z'
         Commands::RestCommand.new
       when 'f', 'F'

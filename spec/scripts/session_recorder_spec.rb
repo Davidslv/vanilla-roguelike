@@ -17,6 +17,10 @@ RSpec.describe SessionRecorder do
     it 'reads arrow keys by name' do
       expect(described_class.parse_keys('<up><down><left><right>')).to eq(["\e[A", "\e[B", "\e[D", "\e[C"])
     end
+
+    it 'reads Page Up and Page Down by name (#240)' do
+      expect(described_class.parse_keys('<pgup><pgdn>')).to eq(["\e[5~", "\e[6~"])
+    end
   end
 
   describe '#summary' do

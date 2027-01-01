@@ -144,7 +144,7 @@ RSpec.describe Vanilla::Messages::MessagePanel do
 
   describe 'hint line' do
     it 'lists the map keys when no menu is open' do
-      expect(hint).to eq('hjkl/arrows move   . rest   i items   q quit')
+      expect(hint).to eq('hjkl move   . rest   i items   p messages   ? help   q quit')
     end
   end
 

@@ -6,6 +6,7 @@ require_relative '../messages/death_message'
 require_relative '../messages/message_log'
 require_relative '../messages/message_manager'
 require_relative '../messages/inventory_menu'
+require_relative '../messages/history_menu'
 require_relative '../messages/words'
 require_relative '../ui'
 
@@ -16,6 +17,7 @@ module Vanilla
       Words = Vanilla::Messages::Words
       UI = Vanilla::UI
       InventoryMenu = Vanilla::Messages::InventoryMenu
+      HistoryMenu = Vanilla::Messages::HistoryMenu
 
       # Keys inside a menu on the menu stack (#239). j and k move the focus
       # there, because the map is not taking moves while a menu is open.
@@ -28,7 +30,14 @@ module Vanilla
       SECTION_RIGHT_KEY = "\e[C"
       SEARCH_KEY = '/'
       BACKSPACE_KEYS = ["\u007F", "\b"].freeze
-      FRESH_INVENTORY_VIEW = { section: 0, query: '', typing: false }.freeze
+      # Message history scrolling (#240)
+      SCROLL_OLDER_KEY = "\e[A"
+      SCROLL_NEWER_KEY = "\e[B"
+      PAGE_OLDER_KEY = "\e[5~"
+      PAGE_NEWER_KEY = "\e[6~"
+      # Screens with a search, where q is typed rather than quitting
+      SEARCHABLE_SCREENS = [:inventory, :history].freeze
+      FRESH_SCREEN_VIEW = { section: 0, query: '', typing: false, scroll: 0 }.freeze
 
       # Events that become lines in the message log, in subscription order.
       SUBSCRIBED_EVENTS = [
@@ -47,9 +56,9 @@ module Vanilla
         @last_collision_data = nil
         @last_loot_data = nil
         @menu_stack = UI::MenuStack.new(emit: ->(type, data) { emit_event(type, data) })
-        # The inventory's section and search while it is open. UI state, like
-        # the menu stack: never saved, never read by game systems.
-        @inventory_view = FRESH_INVENTORY_VIEW
+        # The open screen's section, search and scroll. UI state, like the
+        # menu stack: never saved, never read by game systems.
+        @screen_view = FRESH_SCREEN_VIEW
         SUBSCRIBED_EVENTS.each { |event_type| @world.subscribe(event_type, self) }
         Vanilla::ServiceRegistry.register(:message_system, self)
       end
@@ -87,20 +96,27 @@ module Vanilla
       # i or m on the map (#240): the inventory as a full screen, on All with
       # no search.
       def open_inventory
-        @inventory_view = FRESH_INVENTORY_VIEW
+        @screen_view = FRESH_SCREEN_VIEW
         show_inventory
       end
 
-      # Whether the player is typing an inventory search. Then q is a letter,
-      # not Quit.
+      # p or Ctrl-P, and ?, on the map (#240): the message history or help.
+      # @param screen [Symbol] :history or :help
+      def open_screen(screen)
+        @screen_view = FRESH_SCREEN_VIEW
+        screen == :help ? @menu_stack.open(HistoryMenu.help_menu) : show_history
+      end
+
+      # Whether the player is typing a search. Then q is a letter, not Quit.
       def typing?
-        menu&.id == :inventory && @inventory_view[:typing]
+        SEARCHABLE_SCREENS.include?(menu&.id) && @screen_view[:typing]
       end
 
       # A key pressed while a menu on the stack is open: move the focus,
       # choose, or Esc. A menu the player must answer ignores Esc.
       def handle_menu_key(key)
         return if menu&.id == :inventory && handle_inventory_key(key)
+        return if menu&.id == :history && handle_history_key(key)
 
         lettered = menu&.lettered?
         option = case key
@@ -345,7 +361,7 @@ module Vanilla
         inventory = player_inventory
         return unless inventory
 
-        inventory_menu = InventoryMenu.inventory_menu(inventory, **@inventory_view)
+        inventory_menu = InventoryMenu.inventory_menu(inventory, **@screen_view.slice(:section, :query, :typing))
         focus = inventory_menu.options.index { |option| option.target == focus_item_id } || 0
         inventory_menu = inventory_menu.with(focus: focus)
         replace ? @menu_stack.replace_top(inventory_menu) : @menu_stack.open(inventory_menu)
@@ -354,41 +370,77 @@ module Vanilla
       # Sections, search and typing in the inventory. Returns true when it used
       # the key; other keys go to the usual menu handling.
       def handle_inventory_key(key)
-        return type_search_key(key) if @inventory_view[:typing]
+        return type_search_key(key) if @screen_view[:typing]
 
         case key
-        when SECTION_LEFT_KEY then change_inventory_view(section: step_section(-1))
-        when SECTION_RIGHT_KEY then change_inventory_view(section: step_section(1))
-        when SEARCH_KEY then change_inventory_view(typing: true, section: 0) # search covers every item
-        when ESCAPE_KEY
-          return false if @inventory_view[:query].empty?
-
-          change_inventory_view(query: '') # the first Esc clears the search
-        else return false
+        when SECTION_LEFT_KEY then change_view(section: step_section(-1))
+        when SECTION_RIGHT_KEY then change_view(section: step_section(1))
+        when SEARCH_KEY then change_view(typing: true, section: 0) # search covers every item
+        else return clear_search_key(key)
         end
         true
+      end
+
+      # Scrolling and search in the message history. Returns true when it used
+      # the key.
+      def handle_history_key(key)
+        return type_search_key(key) if @screen_view[:typing]
+
+        case key
+        when SCROLL_OLDER_KEY then scroll_history(1)
+        when SCROLL_NEWER_KEY then scroll_history(-1)
+        when PAGE_OLDER_KEY then scroll_history(HistoryMenu::PAGE)
+        when PAGE_NEWER_KEY then scroll_history(-HistoryMenu::PAGE)
+        when SEARCH_KEY then change_view(typing: true)
+        else return clear_search_key(key)
+        end
+        true
+      end
+
+      # The first Esc clears a search; with no search, Esc goes back as usual.
+      def clear_search_key(key)
+        return false unless key == ESCAPE_KEY && !@screen_view[:query].empty?
+
+        change_view(query: '', scroll: 0)
+        true
+      end
+
+      def scroll_history(delta)
+        limit = HistoryMenu.max_scroll(history_messages, @screen_view[:query])
+        change_view(scroll: (@screen_view[:scroll] + delta).clamp(0, limit))
+      end
+
+      def show_history(replace: false)
+        history_menu = HistoryMenu.history_menu(history_messages, **@screen_view)
+        replace ? @menu_stack.replace_top(history_menu) : @menu_stack.open(history_menu)
+      end
+
+      # Oldest first, as the history screen lists them
+      def history_messages
+        @manager.get_recent_messages(Vanilla::Messages::MessageManager::HISTORY_SIZE).reverse
       end
 
       # While typing: letters add to the search, Backspace takes one back,
       # Enter keeps it, Esc clears it.
       def type_search_key(key)
-        query = @inventory_view[:query]
+        query = @screen_view[:query]
         case key
-        when *ENTER_KEYS then change_inventory_view(typing: false)
-        when ESCAPE_KEY then change_inventory_view(typing: false, query: '')
-        when *BACKSPACE_KEYS then change_inventory_view(query: query[0...-1])
-        else change_inventory_view(query: query + key) if key.match?(/\A[[:print:]]\z/)
+        when *ENTER_KEYS then change_view(typing: false)
+        when ESCAPE_KEY then change_view(typing: false, query: '')
+        when *BACKSPACE_KEYS then change_view(query: query[0...-1], scroll: 0)
+        else change_view(query: query + key, scroll: 0) if key.match?(/\A[[:print:]]\z/)
         end
         true
       end
 
-      def change_inventory_view(**changes)
-        @inventory_view = @inventory_view.merge(changes)
-        show_inventory(replace: true)
+      # Update the open screen's view and redraw it in place.
+      def change_view(**changes)
+        @screen_view = @screen_view.merge(changes)
+        menu&.id == :history ? show_history(replace: true) : show_inventory(replace: true)
       end
 
       def step_section(delta)
-        (@inventory_view[:section] + delta) % InventoryMenu::SECTIONS.size
+        (@screen_view[:section] + delta) % InventoryMenu::SECTIONS.size
       end
 
       def player_inventory

@@ -63,6 +63,9 @@ en:
       fight: "Fight the %{enemy}?"
       loot: "The %{enemy} dropped %{loot}"
       inventory: "Inventory %{count}/%{max}"
+      history: "Messages"
+      history_turns: "Messages   turns %{first}-%{last}, newest at the bottom"
+      help: "Help: every key"
     # Inventory sections and search (#240)
     section:
       all: "All"
@@ -75,6 +78,11 @@ en:
       typing_hint: "type to search   enter done   esc clear"
       no_match: "No items match."
       none_here: "No items here."
+      no_match_messages: "No messages match."
+    # The message history screen (#240)
+    history:
+      turn: "Turn"
+      none: "No messages yet."
     # Equipped items, in words (#240)
     equipped:
       wielded: "(wielded)"
