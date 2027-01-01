@@ -8,12 +8,20 @@ RSpec.describe Vanilla::Components::RenderComponent do
     allow(Vanilla::Components::Component).to receive(:component_classes).and_return({})
     # Register component for testing
     Vanilla::Components::Component.register(described_class)
-
-    # Allow TileType validation to pass for test characters
-    allow(Vanilla::Support::TileType).to receive(:valid?).and_return(true)
   end
 
   describe '#initialize' do
+    # Entities are drawn over the grid (#186), so a glyph needn't be a map tile
+    it 'accepts any single visible character' do
+      expect(described_class.new(character: 'T').character).to eq('T')
+    end
+
+    it 'rejects an empty, blank or longer glyph' do
+      ['', ' ', 'AB', nil].each do |glyph|
+        expect { described_class.new(character: glyph) }.to raise_error(ArgumentError)
+      end
+    end
+
     it 'sets character, color, and layer' do
       component = described_class.new(character: '@', color: :red, layer: 5)
       expect(component.character).to eq('@')

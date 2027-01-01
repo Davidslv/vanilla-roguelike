@@ -79,8 +79,20 @@ module Vanilla
           grid,
           @world.current_level&.algorithm&.demodulize || "Unknown",
           visibility: visibility,
-          dev_mode: dev_mode
+          dev_mode: dev_mode,
+          creatures: creature_glyphs
         )
+      end
+
+      # Each monster's own glyph by cell, drawn over the grid (#186)
+      # @return [Hash{Array(Integer, Integer) => String}]
+      def creature_glyphs
+        entities_with(:position, :render).each_with_object({}) do |entity, glyphs|
+          next unless entity.has_tag?(:monster)
+
+          position = entity.get_component(:position)
+          glyphs[[position.row, position.column]] = entity.get_component(:render).character
+        end
       end
 
       def render_messages
