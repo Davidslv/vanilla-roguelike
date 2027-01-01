@@ -19,6 +19,7 @@ RSpec.describe Vanilla::Systems::RegenerationSystem do
   before do
     allow(world).to receive(:query_entities).with([:regeneration, :health]).and_return([player])
     allow(world).to receive(:get_entity).with(player.id).and_return(player)
+    allow(world).to receive(:query_entities).with([:trait, :health]).and_return([])
   end
 
   def turns(count)
@@ -90,5 +91,54 @@ RSpec.describe Vanilla::Systems::RegenerationSystem do
     turns(2)
 
     expect(health.current_health).to eq(50)
+  end
+
+  describe 'the regenerate trait (#190)' do
+    let(:troll_health) { Vanilla::Components::HealthComponent.new(max_health: 30, current_health: 27) }
+    let(:troll) { monster_with(:regenerate, troll_health) }
+    let(:bat_health) { Vanilla::Components::HealthComponent.new(max_health: 10, current_health: 5) }
+    let(:bat) { monster_with(:erratic, bat_health) }
+
+    def monster_with(trait, health)
+      Vanilla::Entities::Entity.new.tap do |e|
+        e.add_tag(:monster)
+        e.add_component(health)
+        e.add_component(Vanilla::Components::TraitComponent.new(name: trait))
+      end
+    end
+
+    before do
+      allow(world).to receive(:query_entities).with([:trait, :health]).and_return([troll, bat])
+      allow(world).to receive(:get_entity).with(troll.id).and_return(troll)
+    end
+
+    it 'heals a hurt troll 1 HP every turn' do
+      turns(1)
+      expect(troll_health.current_health).to eq(28)
+
+      turns(1)
+      expect(troll_health.current_health).to eq(29)
+      expect(world).to have_received(:emit_event)
+        .with(:health_regenerated, { entity_id: troll.id, amount: 1, current_health: 29 })
+    end
+
+    it 'stops at max HP' do
+      turns(10)
+
+      expect(troll_health.current_health).to eq(30)
+    end
+
+    it 'keeps healing the turn after a hit' do
+      system.handle_event(:combat_damage, { target_id: troll.id, damage: 5 })
+      turns(1)
+
+      expect(troll_health.current_health).to eq(28)
+    end
+
+    it 'leaves monsters with other traits alone' do
+      turns(5)
+
+      expect(bat_health.current_health).to eq(5)
+    end
   end
 end

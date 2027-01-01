@@ -6,9 +6,13 @@ module Vanilla
     # RegenerationComponent heals HEAL_AMOUNT after INTERVAL turns without
     # taking damage. Any damage starts the count again. A starving entity
     # does not heal.
+    #
+    # A monster with the :regenerate trait (the troll, #190) heals
+    # HEAL_AMOUNT every turn instead, hit or not.
     class RegenerationSystem < System
       INTERVAL = 8
       HEAL_AMOUNT = 1
+      REGENERATE_TRAIT = :regenerate
 
       def initialize(world)
         super(world)
@@ -22,13 +26,22 @@ module Vanilla
 
       def handle_event(event_type, data)
         case event_type
-        when :turn_ended then entities_with(:regeneration, :health).each { |entity| tick(entity) }
+        when :turn_ended then end_turn
         when :combat_damage then hurt(data[:target_id])
         when :starvation_damage then hurt(data[:entity_id])
         end
       end
 
       private
+
+      def end_turn
+        entities_with(:regeneration, :health).each { |entity| tick(entity) }
+        regenerators.each { |entity| heal(entity) }
+      end
+
+      def regenerators
+        entities_with(:trait, :health).select { |entity| entity.get_component(:trait).name == REGENERATE_TRAIT }
+      end
 
       def tick(entity)
         regeneration = entity.get_component(:regeneration)
