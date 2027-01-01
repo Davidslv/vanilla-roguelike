@@ -11,9 +11,11 @@ module Vanilla
   #
   # UI settings only: never read by game systems except to decide what to
   # show, and never part of a save or a replay.
-  class Settings < Data.define(:theme, :verbosity, :menu_wrap, :mouse, :pause_on_danger, :bump_to_attack)
+  class Settings < Data.define(:presentation, :theme, :verbosity, :menu_wrap, :mouse, :pause_on_danger, :bump_to_attack)
     # The values each setting may take, in the order the settings screen steps through them.
     CHOICES = {
+      # visual: the map and full screens; screen-reader: new lines only (#244)
+      presentation: ['visual', 'screen-reader'],
       theme: Theme::NAMES.keys,
       verbosity: ['normal', 'brief'],
       menu_wrap: [true, false],
@@ -24,9 +26,10 @@ module Vanilla
 
     DEFAULT = new(**CHOICES.transform_values(&:first))
 
-    # The first-launch choices. Vision (screen reader mode) comes with #244.
+    # The first-launch choices, in the order the presets screen lists them
     PRESETS = {
       standard: { settings: DEFAULT },
+      vision: { settings: DEFAULT.with(presentation: 'screen-reader') },
       low_vision: { settings: DEFAULT.with(theme: 'high-contrast') },
       reading: { settings: DEFAULT.with(verbosity: 'brief', pause_on_danger: true) },
       colour_blind: { settings: DEFAULT.with(theme: 'colour-blind') }
@@ -73,6 +76,10 @@ module Vanilla
 
     def message_count
       MESSAGE_COUNTS.fetch(verbosity)
+    end
+
+    def screen_reader?
+      presentation == 'screen-reader'
     end
   end
 end

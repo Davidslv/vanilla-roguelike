@@ -733,5 +733,6 @@ These are known limits. Read them before a large change.
 - **MessageSystem is large.** It owns the message log and opens every menu on `Vanilla::UI::MenuStack`: fight, loot, inventory and item actions (#239, #240). `Messages::InventoryMenu` builds the inventory screens. It is the most likely place for a change to have side effects.
 - **One shared random stream.** Every `rand` call draws from the global seed. Adding or reordering a `rand` call shifts every later roll and will change the replay tapes. That is expected; re-record them in the same PR.
 - **Linear entity queries.** `World#query_entities` scans every entity. Fine at current map sizes; large maps or many entities would need an index.
+- **Two presentations.** `RenderSystem` draws either the visual frame (`TerminalRenderer`, `Screen`) or, in screen reader mode, hands the world to `Renderers::LinearPresenter`, which prints only new labelled lines (#244). Both read the same messages, menus and status; neither changes game state.
 - **Text rows, not cells.** `TerminalRenderer` builds each frame as lines of text and `Screen` rewrites the rows that changed (#237). In a terminal narrower than the frame, wrapped lines put later rows out of place. Neither narrow terminals nor resizing is handled yet.
 

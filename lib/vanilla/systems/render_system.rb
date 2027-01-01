@@ -4,8 +4,12 @@ module Vanilla
   module Systems
     class RenderSystem < System
       # @param screen [Vanilla::Renderers::Screen] the terminal the frames go to
-      def initialize(world, difficulty, seed, screen: Vanilla::Renderers::Screen.new)
+      # @param linear [Vanilla::Renderers::LinearPresenter] screen reader mode (#244)
+      def initialize(world, difficulty, seed, screen: Vanilla::Renderers::Screen.new,
+                     linear: Vanilla::Renderers::LinearPresenter.new)
         super(world)
+        @screen = screen
+        @linear = linear
         @renderer = Vanilla::Renderers::TerminalRenderer.new(screen: screen)
         @difficulty = difficulty
         @seed = seed
@@ -14,6 +18,10 @@ module Vanilla
       end
 
       def update(_delta_time)
+        return present_linear if Vanilla::Settings.current.screen_reader?
+
+        @screen.enter if @screen.respond_to?(:active?) && !@screen.active? && @started_visual
+        @started_visual = true
         @renderer.clear
         update_renderer_info
         message_system = Vanilla::ServiceRegistry.get(:message_system)
@@ -29,6 +37,14 @@ module Vanilla
       end
 
       private
+
+      # Screen reader mode (#244): leave the alternate screen if a settings
+      # change switched to it mid-game, then print only what is new.
+      def present_linear
+        @screen.leave if @screen.respond_to?(:active?) && @screen.active?
+        @started_visual = true
+        @linear.present(@world, Vanilla::ServiceRegistry.get(:message_system))
+      end
 
       def update_renderer_info
         # Get current difficulty from level (updates when level changes)

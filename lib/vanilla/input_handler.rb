@@ -7,6 +7,7 @@ require_relative 'commands/no_op_command'
 require_relative 'commands/change_level_command'
 require_relative 'commands/open_inventory_command'
 require_relative 'commands/open_screen_command'
+require_relative 'commands/status_summary_command'
 require_relative 'commands/attack_command'
 require_relative 'commands/run_away_command'
 require_relative 'commands/use_item_command'
@@ -100,6 +101,8 @@ module Vanilla
         Commands::OpenScreenCommand.new(:help)
       when 'o' # settings (#243)
         Commands::OpenScreenCommand.new(:settings)
+      when 't' # a status summary (#244)
+        Commands::StatusSummaryCommand.new
       when '.', 'z'
         Commands::RestCommand.new
       when 'f', 'F'

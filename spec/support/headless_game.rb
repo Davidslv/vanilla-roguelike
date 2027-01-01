@@ -51,8 +51,11 @@ class HeadlessGame
 
   attr_reader :world, :event_manager, :message_system, :seed
 
-  def initialize(seed: Random.new_seed, difficulty: 1)
+  # @param linear [Boolean] also run the screen reader presentation (#244),
+  #   and keep what it prints; see #transcript
+  def initialize(seed: Random.new_seed, difficulty: 1, linear: false)
     @seed = seed
+    @linear = (Vanilla::Renderers::LinearPresenter.new(output: (@transcript = StringIO.new)) if linear)
     @difficulty = difficulty
     # Reseeding here (and in MazeSystem/start, mirroring the real game) pins
     # the global RNG; remember what it was so cleanup can restore it and the
@@ -66,6 +69,12 @@ class HeadlessGame
     srand(@seed)
     @maze_system.update(nil)
     @fov_system.update(nil)
+    present_linear
+  end
+
+  # What the screen reader presentation printed so far (#244)
+  def transcript
+    @transcript&.string
   end
 
   # Feed one key press through the real input dispatch, then run one pass of
@@ -85,6 +94,13 @@ class HeadlessGame
       @message_system.update(nil)
     end
     @world.update(nil)
+    present_linear
+  end
+
+  # As the real RenderSystem does in screen reader mode, after each frame.
+  # It only reads, so the game plays exactly as it does on the map.
+  def present_linear
+    @linear&.present(@world, @message_system)
   end
 
   # --- State readers for assertions ---
