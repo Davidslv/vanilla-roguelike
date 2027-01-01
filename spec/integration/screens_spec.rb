@@ -38,6 +38,22 @@ RSpec.describe 'Screens', type: :integration do
     expect(actual).to eq(expected)
   end
 
+  # #240: every message with its turn, newest at the bottom.
+  it 'draws the message history' do
+    play('jkjkjkllllljkljkjk1p')
+
+    actual, expected = snapshot('history')
+    expect(actual).to eq(expected)
+  end
+
+  # #240: every key, from the key table.
+  it 'draws help' do
+    play('?')
+
+    actual, expected = snapshot('help')
+    expect(actual).to eq(expected)
+  end
+
   # #239: the fight question as the box title, focus on Attack, no Esc.
   it 'draws the fight menu' do
     play('jkjkjkllllljkljkjk')

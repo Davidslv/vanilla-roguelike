@@ -7,7 +7,10 @@ module Vanilla
   class KeyboardHandler
     ESCAPE = "\e"
     # An arrow key arrives as three bytes: Escape, '[', then A to D (#195).
-    ESCAPE_SEQUENCE_LENGTH = 3
+    # Page Up and Page Down are four: "\e[5~" and "\e[6~" (#240). A sequence
+    # ends at its final byte, a character from @ to ~.
+    MAX_SEQUENCE_LENGTH = 6
+    FINAL_BYTE = /[@-~]/
     # How long to wait after Escape for the rest of a sequence. The bytes of
     # one key press arrive together, so a short wait tells a lone Escape apart.
     ESCAPE_TIMEOUT = 0.05
@@ -33,7 +36,10 @@ module Vanilla
     private
 
     def read_escape_sequence(key)
-      key += @input.getc while key.length < ESCAPE_SEQUENCE_LENGTH && @input.wait_readable(ESCAPE_TIMEOUT)
+      while key.length < MAX_SEQUENCE_LENGTH && @input.wait_readable(ESCAPE_TIMEOUT)
+        key += @input.getc
+        break if key.length > 2 && key[-1].match?(FINAL_BYTE)
+      end
       key
     end
   end

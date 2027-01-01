@@ -30,6 +30,13 @@ RSpec.describe Vanilla::KeyboardHandler do
       expect([handler.wait_for_input, handler.wait_for_input]).to eq(["\e[B", 'q'])
     end
 
+    # #240: Page Up and Page Down are four bytes, "\e[5~" and "\e[6~".
+    it 'returns Page Up and Page Down whole' do
+      terminal.write("\e[5~\e[6~")
+
+      expect([handler.wait_for_input, handler.wait_for_input]).to eq(["\e[5~", "\e[6~"])
+    end
+
     it 'returns a lone Escape when nothing follows it' do
       terminal.write("\e")
 

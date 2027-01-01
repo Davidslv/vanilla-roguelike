@@ -76,7 +76,7 @@ bundle exec ruby scripts/record_session.rb --seed=12345 --keys='jjll1' --label=b
 bundle exec ruby scripts/record_session.rb --seed=12345 --keys='jjll1' --label=after
 ```
 
-Keys are one character per press, plus `\e` (Esc), `\r` (Enter) and `<up>` `<down>` `<left>` `<right>`. `--ref` runs the game from a temporary git worktree of that ref. Other options: `--delay`, `--size=COLSxROWS`, `--out`, `--no-gif`. GIFs need [agg](https://github.com/asciinema/agg). What to put in the PR: CONTRIBUTING.md, [Show the change](../CONTRIBUTING.md#show-the-change).
+Keys are one character per press, plus `\e` (Esc), `\r` (Enter) and `<up>` `<down>` `<left>` `<right>` `<pgup>` `<pgdn>`. `--ref` runs the game from a temporary git worktree of that ref. Other options: `--delay`, `--size=COLSxROWS`, `--out`, `--no-gif`. GIFs need [agg](https://github.com/asciinema/agg). What to put in the PR: CONTRIBUTING.md, [Show the change](../CONTRIBUTING.md#show-the-change).
 
 ## Read the logs
 

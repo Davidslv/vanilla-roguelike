@@ -1,0 +1,31 @@
+Vanilla   Depth 1   Turn 0
+HP 100/100   Gold 0   Lv 1 (XP 0/10)   Not hungry
+Seed 192443229114273934045147824572330136675
+
+Help: every key
+
+On the map
+  hjkl/arrows      move
+  .                rest
+  i                items
+  p                messages
+  ?                help
+  q                quit
+
+In a menu
+  1-9              choose
+  up/down or k/j   move the focus
+  enter            choose the focused option
+  esc              back, unless the menu says you must choose
+
+In the inventory
+  a-u              choose an item (q always quits)
+  left/right       switch section
+  /                search by name
+
+In the message history
+  up/down          scroll one line
+  pgup/pgdn        scroll one page
+  /                search
+
+esc back   q quit

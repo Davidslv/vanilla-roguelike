@@ -7,12 +7,15 @@ require_relative 'message_panel'
 module Vanilla
   module Messages
     class MessageManager
+      HISTORY_SIZE = 100
+
       attr_reader :selection_mode, :panel
 
       def initialize(renderer = nil)
         @logger = Vanilla::Logger.instance
         @renderer = renderer
-        @message_log = MessageLog.new
+        # The message history screen shows up to 100 (#240)
+        @message_log = MessageLog.new(history_size: HISTORY_SIZE)
         @panel = MessagePanel.new(0, 8, 60, 5, @message_log) # Below 8-row maze
         @selection_mode = false
         @selection_index = 0
