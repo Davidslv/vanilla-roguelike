@@ -612,7 +612,7 @@ gem 'ruby2d', '~> 0.11'
 
 - [SDL2 Game Controller API](https://wiki.libsdl.org/SDL_GameController)
 - [Ruby SDL2 Gem](https://github.com/ohai/ruby-sdl2)
-- [SDL2 Controller Mapping](https://github.com/gabomdq/SDL_GameControllerDB)
+- [SDL2 Controller Mapping](https://github.com/mdqinc/SDL_GameControllerDB)
 
 ## Conclusion
 
