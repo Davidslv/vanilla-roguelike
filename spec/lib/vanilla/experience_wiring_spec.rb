@@ -11,19 +11,17 @@ RSpec.describe 'Experience wiring' do # rubocop:disable RSpec/DescribeClass -- c
   end
 
   it 'gives a monster the XP value it was created with' do
-    monster = Vanilla::EntityFactory.create_monster('goblin', 0, 0, 10, 1, xp_value: 4)
+    monster = Vanilla::EntityFactory.create_monster('Bat', 0, 0, 10, 1, xp_value: 4)
 
     expect(monster.get_component(:experience).xp_value).to eq(4)
   end
 
-  it 'makes stronger monster types worth more XP' do
-    values = %w[goblin orc troll ogre].map { |type| Vanilla::Systems::MonsterSystem.xp_value(type, 1) }
-
-    expect(values).to eq(values.sort.uniq)
+  it 'gives each monster the base XP from the table' do
+    expect(Vanilla::Systems::MonsterSystem.xp_value('Troll', 1)).to eq(Vanilla::Monsters.find('Troll').base_xp)
   end
 
   it 'makes deeper monsters worth more XP' do
-    expect(Vanilla::Systems::MonsterSystem.xp_value('goblin', 3))
-      .to be > Vanilla::Systems::MonsterSystem.xp_value('goblin', 1)
+    expect(Vanilla::Systems::MonsterSystem.xp_value('Bat', 3))
+      .to be > Vanilla::Systems::MonsterSystem.xp_value('Bat', 1)
   end
 end

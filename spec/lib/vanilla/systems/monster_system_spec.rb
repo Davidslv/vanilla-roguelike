@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require 'spec_helper'
+require_relative '../../../support/headless_game'
 
 RSpec.describe Vanilla::Systems::MonsterSystem do
   let(:world) { instance_double(Vanilla::World, subscribe: nil) }
@@ -15,16 +16,37 @@ RSpec.describe Vanilla::Systems::MonsterSystem do
     srand(previous)
   end
 
-  describe '#select_weighted_monster_type' do
-    let(:types) { { 'goblin' => 0.4, 'orc' => 0.3, 'troll' => 0.2, 'ogre' => 0.1 } }
-
+  describe '#choose_kind' do
     # Guards the roll spanning the whole weighted table. Kernel#rand truncates
     # a Float max to an Integer (rand(1.0) is always 0), so a naive port of
-    # Random#rand(total) silently collapses every spawn to the first type.
-    it 'draws every type from the weighted table over many rolls' do
-      drawn = Array.new(300) { system.send(:select_weighted_monster_type, types) }.uniq
+    # Random#rand(total) collapses every spawn to the first type.
+    it 'draws every type from the table by depth, and none too early' do
+      (1..8).each do |depth|
+        drawn = Array.new(300) { system.send(:choose_kind, depth) }.uniq
 
-      expect(drawn).to match_array(types.keys)
+        expect(drawn).to match_array(Vanilla::Monsters.at_depth(depth))
+      end
+    end
+  end
+
+  describe 'a spawned monster' do
+    let(:game) { HeadlessGame.new(seed: 7, difficulty: 7) }
+
+    after do
+      game.cleanup
+      Vanilla::ServiceRegistry.clear
+    end
+
+    it 'takes its name, glyph and trait from the table' do
+      game.start
+      monsters = game.world.entities.values.select { |entity| entity.has_tag?(:monster) }
+
+      expect(monsters).not_to be_empty
+      monsters.each do |monster|
+        kind = Vanilla::Monsters.find(monster.name)
+        expect(monster.get_component(:render).character).to eq(kind.glyph)
+        expect(monster.get_component(:trait).name).to eq(kind.trait)
+      end
     end
   end
 
@@ -41,7 +63,7 @@ RSpec.describe Vanilla::Systems::MonsterSystem do
   # twice, once in CombatSystem#apply_damage and again here on combat_damage.
   describe 'with combat damage' do
     let(:world) { Vanilla::World.new }
-    let(:goblin) { Vanilla::EntityFactory.create_monster('goblin', 0, 1, 50, 5) }
+    let(:goblin) { Vanilla::EntityFactory.create_monster('Bat', 0, 1, 50, 5) }
     let(:combat_system) { Vanilla::Systems::CombatSystem.new(world) }
 
     before do

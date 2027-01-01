@@ -48,10 +48,10 @@ RSpec.describe 'Mouse clicks', type: :integration do # rubocop:disable RSpec/Des
 
   it 'ignores a release, and a click away from any option' do
     press('jkjkjkllllljkljkjk')
-    click_on('Fight the orc?')
+    click_on('Fight the rattlesnake?')
     click_on('1  Attack', release: true)
 
-    expect(menu.title).to eq('Fight the orc?')
+    expect(menu.title).to eq('Fight the rattlesnake?')
   end
 
   it 'ignores a click on the map' do

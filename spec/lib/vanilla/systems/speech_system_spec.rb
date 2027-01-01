@@ -27,7 +27,7 @@ RSpec.describe Vanilla::Systems::SpeechSystem do
   it 'speaks the new lines, with the rate from the settings' do
     press('j', 'k')
 
-    expect(spoken.join("\n")).to include('turn 1: An orc appears!')
+    expect(spoken.join("\n")).to include('turn 1: A rattlesnake appears!')
     expect(voice.spoken.map(&:last).uniq).to eq([220])
   end
 
@@ -41,8 +41,8 @@ RSpec.describe Vanilla::Systems::SpeechSystem do
     press(*'jkjkjkllllljkl'.chars, '1')
 
     utterance = spoken.last.split("\n")
-    expect(utterance.first).to eq('combat: ! The orc hits you for 1 damage!')
-    expect(utterance).to include('combat: + You slay the orc!')
+    expect(utterance.first).to eq('combat: ! The rattlesnake hits you for 1 damage!')
+    expect(utterance).to include('combat: + You slay the rattlesnake!')
   end
 
   # The menu opens while this frame's events are handled; it is spoken in
@@ -50,7 +50,7 @@ RSpec.describe Vanilla::Systems::SpeechSystem do
   it 'speaks a menu the frame it opens' do
     press(*'jkjkjkllllljkl'.chars)
 
-    expect(spoken.last).to include('menu: Fight the orc? 2 options.', 'Choose 1 or 2. You must choose.')
+    expect(spoken.last).to include('menu: Fight the rattlesnake? 2 options.', 'Choose 1 or 2. You must choose.')
   end
 
   it 'speaks the t summary the frame it is asked for' do

@@ -4,10 +4,11 @@ Seed 192443229114273934045147824572330136675
 
 [1mMessages   turns 1-15, newest at the bottom[0m
 
-  Turn 1   An orc appears! (x2)
-  Turn 14  You bump into an orc.
-  Turn 15  The orc hits you for 1 damage!
-  Turn 15  You slay the orc!
+  Turn 1   A bat appears!
+  Turn 1   A rattlesnake appears!
+  Turn 14  You bump into a rattlesnake.
+  Turn 15  The rattlesnake hits you for 1 damage!
+  Turn 15  You slay the rattlesnake!
   Turn 15  You pick up 10 gold. You have 10 gold.
 
 up/down scroll   pgup/pgdn page   / search   esc back

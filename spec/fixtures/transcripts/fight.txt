@@ -1,16 +1,16 @@
 Vanilla. Depth 1. Press ? for help, t for a status summary.
 status: HP 100 of 100, gold 0, depth 1, level 1, not hungry.
-turn 1: An orc appears!
-turn 1: An orc appears!
-combat: You bump into an orc.
-menu: Fight the orc? 2 options.
+turn 1: A bat appears!
+turn 1: A rattlesnake appears!
+combat: You bump into a rattlesnake.
+menu: Fight the rattlesnake? 2 options.
 1 Attack, 1 of 2
 2 Run away, 2 of 2
 Choose 1 or 2. You must choose.
 2 Run away, 2 of 2
 1 Attack, 1 of 2
-combat: ! The orc hits you for 1 damage!
-combat: + You slay the orc!
+combat: ! The rattlesnake hits you for 1 damage!
+combat: + You slay the rattlesnake!
 item: + You pick up 10 gold. You have 10 gold.
 status: HP 99 of 100 (was 100), gold 10 (was 0).
 status: HP 99 of 100. Gold 10. Depth 1. Not hungry. No monsters in view. Stairs found.
