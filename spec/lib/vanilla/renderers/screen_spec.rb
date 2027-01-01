@@ -85,13 +85,13 @@ RSpec.describe Vanilla::Renderers::Screen do
       expect(written).to eq("\e[?1049h\e[?25l\e[2J")
     end
 
-    it 'shows the cursor and returns to the main screen' do
+    it 'resets colours, shows the cursor and returns to the main screen' do
       screen.enter
       written
 
       screen.leave
 
-      expect(written).to eq("\e[?25h\e[?1049l")
+      expect(written).to eq("\e[0m\e[?25h\e[?1049l")
     end
 
     it 'writes nothing on #leave when it never entered' do
@@ -106,7 +106,7 @@ RSpec.describe Vanilla::Renderers::Screen do
       screen.leave
       screen.leave
 
-      expect(written).to eq("\e[?25h\e[?1049l")
+      expect(written).to eq("\e[0m\e[?25h\e[?1049l")
     end
 
     it 'redraws every row after entering' do
@@ -137,14 +137,14 @@ RSpec.describe Vanilla::Renderers::Screen do
       written
       screen.leave
 
-      expect(written).to eq("\e[<u\e[?1006l\e[?1000l\e[?25h\e[?1049l")
+      expect(written).to eq("\e[0m\e[<u\e[?1006l\e[?1000l\e[?25h\e[?1049l")
     end
 
     it 'sends nothing extra when nothing was found' do
       screen.enter(features: none)
       screen.leave
 
-      expect(written).to eq("\e[?1049h\e[?25l\e[2J\e[?25h\e[?1049l")
+      expect(written).to eq("\e[?1049h\e[?25l\e[2J\e[0m\e[?25h\e[?1049l")
     end
   end
 

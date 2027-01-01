@@ -41,6 +41,14 @@ OptionParser.new do |opts|
     options[:fov_disabled] = true
   end
 
+  opts.on("--theme=NAME", "Colour theme: #{Vanilla::Theme::NAMES.keys.join(', ')}") do |name|
+    options[:theme] = name
+  end
+
+  opts.on("--no-color", "No colour (also when NO_COLOR is set)") do
+    options[:no_color] = true
+  end
+
   opts.on("-h", "--help", "Show this help message") do
     puts opts
     exit

@@ -17,6 +17,8 @@ module Vanilla
       SYNC_END = "\e[?2026l"
       ALTERNATE_SCREEN = "\e[?1049h"
       MAIN_SCREEN = "\e[?1049l"
+      # A theme may leave its background on (high-contrast); reset it on the way out (#242)
+      RESET_ATTRIBUTES = "\e[0m"
       HIDE_CURSOR = "\e[?25l"
       SHOW_CURSOR = "\e[?25h"
       CLEAR_SCREEN = "\e[2J"
@@ -52,7 +54,7 @@ module Vanilla
       def leave
         return unless @active
 
-        write(feature_codes(POP_KITTY_KEYBOARD, MOUSE_OFF) + SHOW_CURSOR + MAIN_SCREEN)
+        write(RESET_ATTRIBUTES + feature_codes(POP_KITTY_KEYBOARD, MOUSE_OFF) + SHOW_CURSOR + MAIN_SCREEN)
         @active = false
       end
 

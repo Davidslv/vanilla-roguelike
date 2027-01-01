@@ -2,7 +2,7 @@ Vanilla   Depth 1   Turn 16
 HP 99/100   Gold 4   Lv 1 (XP 2/10)   Not hungry
 Seed 298552098027957014844115317445844451772
 
-Mace
+[1mMace[0m
 
 [7m > 1  Equip[0m
    2  Drop

@@ -163,7 +163,7 @@ RSpec.describe Vanilla::Messages::MessagePanel do
     def plain(lines) = lines.map { |line| line.gsub(/\e\[\d*m/, '') }
 
     it 'titles the box with the question' do
-      expect(panel.lines(false, fight)).to include(start_with('+-- Fight the orc? ---'))
+      expect(plain(panel.lines(false, fight))).to include(start_with('+-- Fight the orc? ---'))
     end
 
     it 'marks the focused option with > and reverse video' do
@@ -213,7 +213,7 @@ RSpec.describe Vanilla::Messages::MessagePanel do
     it 'shows detail lines under the title, and no keys when there are no options' do
       empty = inventory.with(options: [], detail: ['Your inventory is empty.'])
 
-      expect(panel.screen_lines(empty)).to eq(['Inventory 2/20', '', 'Your inventory is empty.', '', 'esc back   q quit'])
+      expect(plain(panel.screen_lines(empty))).to eq(['Inventory 2/20', '', 'Your inventory is empty.', '', 'esc back   q quit'])
     end
   end
 end

@@ -24,7 +24,7 @@ RSpec.describe 'Menu labels', type: :integration do # rubocop:disable RSpec/Desc
     original = $stdout
     $stdout = StringIO.new
     game.message_system.render(nil)
-    $stdout.string
+    $stdout.string.gsub(/\e\[[\d;]*m/, '')
   ensure
     $stdout = original
   end

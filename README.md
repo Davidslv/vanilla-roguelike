@@ -68,6 +68,8 @@ Options:
 ./bin/play.rb --seed=12345       # Play the same maze and monsters again
 ./bin/play.rb --difficulty=3     # Start at level 3 (1-5)
 ./bin/play.rb --dev-mode         # See the whole map (field of view off)
+./bin/play.rb --theme=high-contrast  # Or standard, colour-blind, mono
+./bin/play.rb --no-color         # No colour; so does setting NO_COLOR
 ./bin/play.rb --help             # All options
 ```
 
