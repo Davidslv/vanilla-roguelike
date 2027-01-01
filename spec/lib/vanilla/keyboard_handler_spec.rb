@@ -37,6 +37,34 @@ RSpec.describe Vanilla::KeyboardHandler do
       expect([handler.wait_for_input, handler.wait_for_input]).to eq(["\e[5~", "\e[6~"])
     end
 
+    # #241: with the kitty keyboard protocol on, some keys arrive as CSI u.
+    describe 'kitty keyboard protocol keys' do
+      it 'turns CSI 27 u back into Esc' do
+        terminal.write("\e[27u")
+
+        expect(handler.wait_for_input).to eq("\e")
+      end
+
+      it 'turns Ctrl-C and Ctrl-P back into their control characters' do
+        terminal.write("\e[99;5u\e[112;5u")
+
+        expect([handler.wait_for_input, handler.wait_for_input]).to eq(["\u0003", "\u0010"])
+      end
+
+      it 'turns a plain key back into itself' do
+        terminal.write("\e[106u")
+
+        expect(handler.wait_for_input).to eq('j')
+      end
+    end
+
+    # #241: an SGR mouse report, kept whole for InputSystem.
+    it 'returns a mouse click whole' do
+      terminal.write("\e[<0;12;30M")
+
+      expect(handler.wait_for_input).to eq("\e[<0;12;30M")
+    end
+
     it 'returns a lone Escape when nothing follows it' do
       terminal.write("\e")
 

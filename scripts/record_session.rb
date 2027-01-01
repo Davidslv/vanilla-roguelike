@@ -13,7 +13,7 @@
 #   --seed=N          seed to play (required)
 #   --keys=SCRIPT     one character per key press, e.g. "jjll1". Escapes:
 #                     \e (Esc), \r (Enter); names: <up> <down> <left> <right>
-#                     <pgup> <pgdn>
+#                     <pgup> <pgdn>; <click:COLUMN,ROW> for a left click (#241)
 #   --label=NAME      file name for the outputs (default: session)
 #   --ref=GIT_REF     play the game as it is at this ref, from a temporary
 #                     git worktree, e.g. origin/main for the "before"
@@ -46,8 +46,15 @@ class SessionRecorder
 
   # @param script [String] e.g. 'jj<up>\r'
   # @return [Array<String>] one entry per key press
+  # "click:5,30" -> an SGR mouse press of the left button at column 5, row 30
+  def self.click(name)
+    column, row = name.delete_prefix('click:').split(',')
+    "\e[<0;#{column};#{row}M"
+  end
+
   def self.parse_keys(script)
-    script.scan(/<(up|down|left|right|pgup|pgdn)>|\\(.)|(.)/m).map do |arrow, escaped, plain|
+    script.scan(/<(up|down|left|right|pgup|pgdn|click:\d+,\d+)>|\\(.)|(.)/m).map do |arrow, escaped, plain|
+      next click(arrow) if arrow&.start_with?('click:')
       next ARROWS.fetch(arrow) if arrow
       next ESCAPES.fetch(escaped) { raise ArgumentError, "unknown escape \\#{escaped}" } if escaped
 

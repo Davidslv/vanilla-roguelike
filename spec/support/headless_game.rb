@@ -141,14 +141,18 @@ class HeadlessGame
     def draw(lines)
       @lines = lines.dup
     end
+
+    # A row of the last frame, as Vanilla::Renderers::Screen#line (#241)
+    def line(row)
+      @lines&.[](row)
+    end
   end
 
   # What the real RenderSystem would draw now, as lines of plain text (#238).
   # Screen snapshot specs compare it with files in spec/fixtures/screens/.
   def screen
-    recorder = FrameRecorder.new
-    Vanilla::Systems::RenderSystem.new(@world, @difficulty, @seed, screen: recorder).update(nil)
-    recorder.lines
+    Vanilla::Systems::RenderSystem.new(@world, @difficulty, @seed, screen: @frame_recorder).update(nil)
+    @frame_recorder.lines
   end
 
   def recent_messages(limit = 10)
@@ -170,6 +174,7 @@ class HeadlessGame
     Vanilla::ServiceRegistry.unregister(:game)
     Vanilla::ServiceRegistry.unregister(:event_manager)
     Vanilla::ServiceRegistry.unregister(:message_system)
+    Vanilla::ServiceRegistry.unregister(:screen)
     srand(@previous_seed)
   end
 
@@ -188,6 +193,9 @@ class HeadlessGame
     # The real game registers itself as :game; Vanilla.game_turn reads it for
     # message turn-stamps and effect expiry. The harness answers #turn too.
     Vanilla::ServiceRegistry.register(:game, self)
+    # As the real game registers its Screen: clicks read the last frame (#241)
+    @frame_recorder = FrameRecorder.new
+    Vanilla::ServiceRegistry.register(:screen, @frame_recorder)
 
     @player = Vanilla::EntityFactory.create_player(0, 0)
     @world.add_entity(@player)

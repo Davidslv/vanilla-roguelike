@@ -21,19 +21,29 @@ module Vanilla
       SHOW_CURSOR = "\e[?25h"
       CLEAR_SCREEN = "\e[2J"
       CLEAR_TO_END_OF_LINE = "\e[K"
+      # #241: kitty keyboard protocol flag 1 (Esc arrives as CSI 27 u), and
+      # SGR mouse reports for button presses
+      PUSH_KITTY_KEYBOARD = "\e[>1u"
+      POP_KITTY_KEYBOARD = "\e[<u"
+      MOUSE_ON = "\e[?1000h\e[?1006h"
+      MOUSE_OFF = "\e[?1006l\e[?1000l"
 
       # @param output [IO, nil] where to write; nil means $stdout at write time
       def initialize(output: nil)
         @output = output
         @previous = []
         @active = false
+        @features = TerminalFeatures::NONE
       end
 
-      # Switch to the alternate screen, clear it and hide the cursor.
-      def enter
+      # Switch to the alternate screen, clear it and hide the cursor, then
+      # switch on the terminal features that were found (#241).
+      # @param features [TerminalFeatures::Found]
+      def enter(features: TerminalFeatures::NONE)
         return if @active
 
-        write(ALTERNATE_SCREEN + HIDE_CURSOR + CLEAR_SCREEN)
+        @features = features
+        write(ALTERNATE_SCREEN + HIDE_CURSOR + CLEAR_SCREEN + feature_codes(PUSH_KITTY_KEYBOARD, MOUSE_ON))
         invalidate
         @active = true
       end
@@ -42,7 +52,7 @@ module Vanilla
       def leave
         return unless @active
 
-        write(SHOW_CURSOR + MAIN_SCREEN)
+        write(feature_codes(POP_KITTY_KEYBOARD, MOUSE_OFF) + SHOW_CURSOR + MAIN_SCREEN)
         @active = false
       end
 
@@ -56,6 +66,12 @@ module Vanilla
         @previous = lines.dup
       end
 
+      # A row of the last frame, counting from 0, or nil. A mouse click names
+      # a row; this says what was drawn there (#241).
+      def line(row)
+        @previous[row]
+      end
+
       # Forget the last frame, so the next one is written in full. Call it
       # after anything else has written to the screen.
       def invalidate
@@ -63,6 +79,10 @@ module Vanilla
       end
 
       private
+
+      def feature_codes(kitty_code, mouse_code)
+        (@features.kitty_keyboard? ? kitty_code : '') + (@features.mouse? ? mouse_code : '')
+      end
 
       def changed_rows(lines)
         row_count = [lines.size, @previous.size].max

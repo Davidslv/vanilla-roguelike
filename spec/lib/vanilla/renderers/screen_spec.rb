@@ -120,6 +120,43 @@ RSpec.describe Vanilla::Renderers::Screen do
     end
   end
 
+  # #241: the kitty keyboard protocol and SGR mouse, switched on only when
+  # detected, and switched off again on the way out.
+  describe 'terminal features' do
+    let(:both) { Vanilla::Renderers::TerminalFeatures::Found.new(kitty_keyboard: true, mouse: true) }
+    let(:none) { Vanilla::Renderers::TerminalFeatures::Found.new(kitty_keyboard: false, mouse: false) }
+
+    it 'switches on what was found, after entering' do
+      screen.enter(features: both)
+
+      expect(written).to eq("\e[?1049h\e[?25l\e[2J\e[>1u\e[?1000h\e[?1006h")
+    end
+
+    it 'switches them off before leaving' do
+      screen.enter(features: both)
+      written
+      screen.leave
+
+      expect(written).to eq("\e[<u\e[?1006l\e[?1000l\e[?25h\e[?1049l")
+    end
+
+    it 'sends nothing extra when nothing was found' do
+      screen.enter(features: none)
+      screen.leave
+
+      expect(written).to eq("\e[?1049h\e[?25l\e[2J\e[?25h\e[?1049l")
+    end
+  end
+
+  describe '#line' do
+    it 'returns a row of the last frame, counting from 0' do
+      screen.draw(%w[one two])
+
+      expect(screen.line(1)).to eq('two')
+      expect(screen.line(5)).to be_nil
+    end
+  end
+
   # Specs swap $stdout after the game is built, so the screen must not keep
   # the one it saw when it was made.
   it 'writes to $stdout as it is at draw time when given no output' do

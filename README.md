@@ -52,6 +52,7 @@ Find the stairs to go down a level. Each level is a new maze, with more monsters
 | Left and right, `/` | In the inventory: switch section (All, Weapons, Armour, Potions, Scrolls), or search by name. Esc clears the search |
 | `p` or `Ctrl+P` | Message history: the last 100 messages with their turns. Up/down and PgUp/PgDn scroll, `/` searches |
 | `?` | Help: every key |
+| Mouse click | On terminals with mouse reporting (kitty, iTerm2, WezTerm and others): click a menu option or inventory line to choose it. The keyboard still does everything |
 | `1`, `2`, ... | Pick an option in the fight, loot or item menu (the key is shown next to it) |
 | Up and down, then Enter | Move to an option and pick it. `j` and `k` also work in numbered menus |
 | `Esc` | Back, or close a menu. The fight menu can't be closed: choose Attack or Run away |
