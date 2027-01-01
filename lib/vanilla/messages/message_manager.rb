@@ -128,17 +128,11 @@ module Vanilla
       end
 
       # Render the message panel
-      def render(renderer)
+      # @param menu [Vanilla::UI::Menu, nil] the open menu on the menu stack (#239)
+      def render(renderer, menu: nil)
         return unless @panel
 
-        @logger.debug("[MessageManager] Rendering message panel with renderer: #{renderer}")
-
-        @logger.debug("[MessageManager] renderer: #{renderer} @renderer: #{@renderer}")
-
-        to_render = renderer || @renderer
-        @logger.debug("[MessageManager] Rendering message panel with renderer: #{to_render}")
-
-        @panel.render(to_render, @selection_mode)
+        @panel.render(renderer || @renderer, @selection_mode, menu)
       end
 
       # Get recent messages from the log

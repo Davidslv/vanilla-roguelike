@@ -49,8 +49,12 @@ module Vanilla
 
       # Option callbacks that mean the inventory menu is open (#157).
       INVENTORY_CALLBACKS = [:select_item, :use_item, :drop_item].freeze
-      # Menus the player must answer. The panel shows no close option for them.
-      MUST_CHOOSE_MESSAGES = %w[combat.collision loot.dropped].freeze
+
+      # The focused option of a menu on the menu stack is drawn in reverse
+      # video as well as marked with ">", so it reads without colour (#239).
+      REVERSE_VIDEO = "\e[7m"
+      NORMAL_VIDEO = "\e[0m"
+      FOCUS_MARK = '>'
 
       attr_reader :x, :y, :width, :height, :message_log
 
@@ -76,15 +80,18 @@ module Vanilla
       # --- Core Lifecycle Methods ---
       # Adds the panel's rows to the renderer's frame (#237). With no renderer
       # (some specs), prints them.
-      def render(renderer, selection_mode = false)
-        rows = lines(selection_mode)
+      # @param menu [Vanilla::UI::Menu, nil] the open menu on the menu stack
+      def render(renderer, selection_mode = false, menu = nil)
+        rows = lines(selection_mode, menu)
         renderer ? renderer.write_lines(rows) : puts(rows)
       end
 
       # @return [Array<String>] a blank line, the messages, a blank line, the
       #   menu box when a menu is open, then the hint line
-      def lines(selection_mode = false)
+      def lines(selection_mode = false, menu = nil)
         rows = ['', *message_rows, '']
+        return rows.concat(stack_menu_box(menu)) << stack_menu_hint(menu) if menu
+
         rows.concat(menu_box) if selection_mode
         rows << hint_line(selection_mode)
       end
@@ -153,15 +160,32 @@ module Vanilla
         options = @message_log.options
         return ["No options available, press 'm' to close"] if options.empty?
 
-        lines = options.map { |opt| "[#{opt[:key]}] #{opt[:content]}" }
-        must_choose? ? lines : lines << "[m] #{I18n.t('menu.close')}"
+        options.map { |opt| "[#{opt[:key]}] #{opt[:content]}" } << "[m] #{I18n.t('menu.close')}"
       end
 
-      # Combat and loot menus have to be answered (#146), so they show no close option.
-      def must_choose?
-        @message_log.messages.any? do |msg|
-          MUST_CHOOSE_MESSAGES.include?(msg.content.to_s) && !msg.options.empty?
-        end
+      # --- Menus on the menu stack (#239) ---
+
+      # +-- Fight the orc? ------+
+      # | > 1  Attack            |   (focused, in reverse video)
+      # |   2  Run away          |
+      # +------------------------+
+      def stack_menu_box(menu)
+        rows = menu.options.each_with_index.map { |option, index| focus_line(option, index == menu.focus) }
+        ["+#{"-- #{menu.title} ".ljust(box_width, '-')}+", *rows, "+#{'-' * box_width}+"]
+      end
+
+      def focus_line(option, focused)
+        inner = box_width - 1
+        text = "#{focused ? FOCUS_MARK : ' '} #{option.key}  #{option.label}"[0, inner].ljust(inner)
+        focused ? "| #{REVERSE_VIDEO}#{text}#{NORMAL_VIDEO}|" : "| #{text}|"
+      end
+
+      # "1-2 or up/down + enter   esc leave   q quit", or "you must choose"
+      def stack_menu_hint(menu)
+        parts = ["#{key_label(menu.keys)} or up/down + enter"]
+        parts << (menu.must_choose? ? 'you must choose' : "esc #{menu.cancel.label}")
+        parts << Vanilla::Keys.hint([Vanilla::Keys::QUIT])
+        parts.join(Vanilla::Keys::HINT_GAP)
       end
 
       # The box's inner width, inside the + or | at each end.
@@ -183,7 +207,7 @@ module Vanilla
         bindings = []
         keys = @message_log.options.map { |opt| opt[:key].to_s }
         bindings << Vanilla::Keys::Binding.new(keys: keys, label: key_label(keys), action: 'choose') unless keys.empty?
-        bindings << Vanilla::Keys::CLOSE_MENU unless must_choose?
+        bindings << Vanilla::Keys::CLOSE_MENU
         bindings << Vanilla::Keys::QUIT
         Vanilla::Keys.hint(bindings)
       end

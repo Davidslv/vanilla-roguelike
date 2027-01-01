@@ -7,12 +7,21 @@ require_relative '../messages/message_log'
 require_relative '../messages/message_manager'
 require_relative '../messages/inventory_menu'
 require_relative '../messages/words'
+require_relative '../ui'
 
 module Vanilla
   module Systems
     class MessageSystem < System
       MAX_MESSAGES = 100
       Words = Vanilla::Messages::Words
+      UI = Vanilla::UI
+
+      # Keys inside a menu on the menu stack (#239). j and k move the focus
+      # there, because the map is not taking moves while a menu is open.
+      FOCUS_UP_KEYS = ['k', "\e[A"].freeze
+      FOCUS_DOWN_KEYS = ['j', "\e[B"].freeze
+      ENTER_KEYS = ["\r", "\n"].freeze
+      ESCAPE_KEY = "\e"
 
       # Events that become lines in the message log, in subscription order.
       SUBSCRIBED_EVENTS = [
@@ -30,6 +39,7 @@ module Vanilla
         @manager = Vanilla::Messages::MessageManager.new
         @last_collision_data = nil
         @last_loot_data = nil
+        @menu_stack = UI::MenuStack.new(emit: ->(type, data) { emit_event(type, data) })
         SUBSCRIBED_EVENTS.each { |event_type| @world.subscribe(event_type, self) }
         Vanilla::ServiceRegistry.register(:message_system, self)
       end
@@ -41,12 +51,18 @@ module Vanilla
       end
 
       def render(renderer)
-        @manager.render(renderer)
+        @manager.render(renderer, menu: menu)
       end
 
       # --- Interaction/State Methods ---
+      # The open menu on the menu stack (fight, loot), or nil (#239). The
+      # inventory menus still use message options until #240.
+      def menu
+        @menu_stack.top
+      end
+
       def selection_mode?
-        @manager.selection_mode
+        @manager.selection_mode || !menu.nil?
       end
 
       def toggle_selection_mode
@@ -54,7 +70,22 @@ module Vanilla
       end
 
       def valid_menu_option?(key)
+        return menu.keys.include?(key) if menu
+
         @manager.options.any? { |opt| opt[:key] == key }
+      end
+
+      # A key pressed while a menu on the stack is open: move the focus,
+      # choose, or Esc. A menu the player must answer ignores Esc.
+      def handle_menu_key(key)
+        option = case key
+                 when *FOCUS_UP_KEYS then @menu_stack.move_focus(-1)
+                 when *FOCUS_DOWN_KEYS then @menu_stack.move_focus(1)
+                 when *ENTER_KEYS then @menu_stack.choose_focused
+                 when ESCAPE_KEY then @menu_stack.cancel
+                 else @menu_stack.choose(key)
+                 end
+        act_on(option) if option.is_a?(UI::Option)
       end
 
       def handle_input(key)
@@ -67,29 +98,11 @@ module Vanilla
 
           # Handle combat callbacks specially
           case option[:callback]
-          when :attack_monster
-            handle_attack_monster_callback
-            # Don't exit selection mode yet - let combat happen first
-            # Selection mode will be exited when combat ends (in handle_combat_death)
-            clear_previous_combat_options
-            @logger.info("[MessageSystem] Selected attack option, combat will start")
-          when :run_away_from_monster
-            handle_run_away_callback
-            # Run away completes immediately, so exit selection mode
-            clear_previous_combat_options
-            @manager.toggle_selection_mode if @manager.selection_mode?
-            @logger.info("[MessageSystem] Selected run away option, cleared menu")
           when :show_inventory
             handle_inventory_callback
             # Process message queue immediately so inventory appears right away
             process_message_queue
             # Don't exit selection mode - we'll show inventory items
-          when :pickup_loot
-            handle_pickup_loot_callback
-            process_message_queue
-          when :ignore_loot
-            handle_ignore_loot_callback
-            process_message_queue
           when :select_item
             handle_item_selection(option[:item_id])
             # Process message queue immediately so item actions appear right away
@@ -101,12 +114,23 @@ module Vanilla
             process_message_queue
           else
             @world.queue_command(option[:callback], {})
-            # For non-combat options, exit selection mode immediately
-            clear_previous_combat_options
             @manager.toggle_selection_mode if @manager.selection_mode?
             @logger.info("[MessageSystem] Selected option #{key}")
           end
         end
+      end
+
+      # What a chosen option on the menu stack does. The menu is already
+      # closed, so a choice that can't happen leaves no menu behind (#208).
+      def act_on(option)
+        @logger.info("[MessageSystem] Chose #{option.action} from the menu")
+        case option.action
+        when :attack then handle_attack_monster_callback
+        when :run_away then handle_run_away_callback
+        when :pick_up_loot then handle_pickup_loot_callback
+        when :leave_loot then handle_ignore_loot_callback
+        end
+        process_message_queue
       end
 
       def handle_attack_monster_callback
@@ -182,8 +206,6 @@ module Vanilla
           player, monster = player_monster_pair(entity, other)
           if player && monster
             @logger.info("[MessageSystem] Player-monster collision detected, adding combat message")
-            # Clear options from previous combat collision messages to prevent duplicates
-            clear_previous_combat_options
             # Normalise collision data so the attack/run-away callbacks always read
             # the player as the actor and the monster as the target, regardless of
             # which entity moved into the other.
@@ -194,18 +216,10 @@ module Vanilla
             }
             add_message("combat.collision",
               metadata: { enemy: Words.with_article(monster.name), x: data[:position][:row], y: data[:position][:column] },
-              options: [
-                { key: '1', content: I18n.t("menu.option.attack", enemy: Words.noun(monster.name)), callback: :attack_monster },
-                { key: '2', content: I18n.t("menu.option.run_away"), callback: :run_away_from_monster }
-              ],
               importance: :high,
               category: :combat)
-            @logger.debug("[MessageSystem] Combat collision message added to queue with 2 options")
-            # Process the message queue immediately so message appears right away
             process_message_queue
-            # Automatically enter selection mode so player can immediately choose an option
-            @manager.toggle_selection_mode unless @manager.selection_mode?
-            @logger.debug("[MessageSystem] Auto-enabled selection mode for combat menu")
+            open_fight_menu(monster)
           elsif entity&.has_tag?(:player) && other&.has_tag?(:stairs)
             add_message("level.stairs_found", importance: :normal)
             process_message_queue
@@ -315,8 +329,7 @@ module Vanilla
       
       # Check if we're currently in combat mode (combat collision active)
       def in_combat_mode?
-        @last_collision_data != nil || 
-        @manager.options.any? { |opt| opt[:callback] == :attack_monster || opt[:callback] == :run_away_from_monster }
+        !@last_collision_data.nil? || menu&.must_choose? || false
       end
       
       # Handle inventory callback - show items
@@ -335,7 +348,6 @@ module Vanilla
         
         # Replace any list or item actions already shown, so pressing i again
         # or going back does not repeat the items
-        clear_previous_combat_options
         clear_inventory_options
 
         item_options = Vanilla::Messages::InventoryMenu.item_options(inventory.items)
@@ -364,7 +376,6 @@ module Vanilla
         action_options = Vanilla::Messages::InventoryMenu.action_options(item)
 
         # Clear previous options and add item actions
-        clear_previous_combat_options
         clear_inventory_options
         add_message("inventory.item_actions",
           metadata: { item: item_name },
@@ -426,7 +437,6 @@ module Vanilla
 
       def close_item_menu
         process_message_queue
-        clear_previous_combat_options
         @manager.toggle_selection_mode if @manager.selection_mode?
       end
 
@@ -435,10 +445,6 @@ module Vanilla
       end
 
       # "10 gold and a dagger"
-      def loot_words(loot)
-        Words.list(loot_parts(loot[:gold] || 0, loot[:items] || []))
-      end
-
       # ["10 gold", "a dagger"]
       def loot_parts(gold, items)
         parts = []
@@ -523,28 +529,20 @@ module Vanilla
             @last_collision_data[:other_entity_id] == data[:entity_id])
           @logger.debug("[MessageSystem] Clearing collision data because entity #{data[:entity_id]} died")
           @last_collision_data = nil
-          # Clear options from combat collision messages since combat is over
-          clear_previous_combat_options
+          # The question is settled: no Fight/Run menu for a dead monster
+          @menu_stack.clear if menu&.must_choose?
         end
 
         if killer&.has_tag?(:player)
-          # Player killed something
           add_message("combat.player_kill", metadata: { enemy: Words.noun(entity_name) }, importance: :high, category: :combat)
           process_message_queue
-          # Don't exit selection mode if loot is pending - loot menu will handle it
-          # Only exit if there's no pending loot
-          unless @last_loot_data
-            @manager.toggle_selection_mode if @manager.selection_mode?
-            @logger.debug("[MessageSystem] Player killed #{entity_name}, message added and selection mode exited (no loot)")
-          else
-            @logger.debug("[MessageSystem] Player killed #{entity_name}, message added, keeping selection mode for loot menu")
-          end
         end
         # A player death is announced by handle_player_died, which knows the cause.
       end
 
       def handle_player_died(data)
         @manager.toggle_selection_mode if @manager.selection_mode?
+        @menu_stack.clear
         key, metadata = Vanilla::Messages::DeathMessage.for(data)
         add_message(key, metadata: metadata, importance: :critical, category: :combat)
         process_message_queue
@@ -560,130 +558,50 @@ module Vanilla
       def handle_flee_success(data)
         # Clear collision data and options since player fled
         @last_collision_data = nil
-        clear_previous_combat_options
         add_message("combat.flee_success", importance: :normal, category: :combat)
         process_message_queue
       end
 
+      # Gold goes straight into the purse (Proposal 014, D4). Items open a menu
+      # titled with what dropped; Esc leaves them.
       def handle_loot_dropped(data)
-        loot = data[:loot]
-        return unless loot && (loot[:gold] > 0 || !loot[:items].empty?)
+        loot = data[:loot] || {}
+        gold = loot[:gold].to_i
+        items = loot[:items] || []
+        @logger.info("[MessageSystem] Loot dropped - gold: #{gold}, items: #{items.size} (#{items.map { |i| i.name || i.id }.join(', ')})")
 
-        # Store loot data for pickup
-        @last_loot_data = {
-          gold: loot[:gold] || 0,
-          items: loot[:items] || [],
-          position: data[:position]
-        }
-        @logger.info("[MessageSystem] Loot dropped - gold: #{@last_loot_data[:gold]}, items: #{@last_loot_data[:items].size} (#{@last_loot_data[:items].map { |i| i.name || i.id }.join(', ')})")
+        take_gold(gold) if gold.positive?
+        return if items.empty?
 
-        # Say what dropped, so the choice is informed (#236)
-        add_message("loot.dropped",
-          metadata: { enemy: Words.noun(data[:monster_name]), loot: loot_words(@last_loot_data) },
-          options: [
-            { key: '1', content: I18n.t("menu.option.pickup_loot"), callback: :pickup_loot },
-            { key: '2', content: I18n.t("menu.option.leave_loot"), callback: :ignore_loot }
-          ],
-          importance: :normal,
-          category: :system)
+        @last_loot_data = { items: items, position: data[:position] }
         process_message_queue
-        @manager.toggle_selection_mode unless @manager.selection_mode?
-        @logger.debug("[MessageSystem] Loot dropped: #{loot[:gold]} gold, #{loot[:items].size} items")
+        open_loot_menu(data[:monster_name], items)
       end
 
       def handle_pickup_loot_callback
         return unless @last_loot_data
 
-        # Clear loot menu options
-        clear_loot_options
-
-        player = @world.get_entity_by_name('Player')
-        return unless player
-
-        gold_amount = @last_loot_data[:gold] || 0
-        items = @last_loot_data[:items] || []
-        @logger.info("[MessageSystem] handle_pickup_loot_callback - gold: #{gold_amount}, items count: #{items.size}, items: #{items.map { |i| i.name || i.id }.join(', ')}")
-
-        # Add gold to player
-        if gold_amount > 0
-          if player.has_component?(:currency)
-            currency = player.get_component(:currency)
-            currency.value += gold_amount
-          else
-            player.add_component(Vanilla::Components::CurrencyComponent.new(gold_amount, :gold))
-          end
-        end
-
-        # Add items to inventory
-        items_added = []
-        @logger.info("[MessageSystem] Checking items: items.empty?=#{items.empty?}, player.has_component?(:inventory)=#{player.has_component?(:inventory)}")
-        if !items.empty? && player.has_component?(:inventory)
-          inventory = player.get_component(:inventory)
-          @logger.info("[MessageSystem] Adding #{items.size} items to inventory. Current inventory size: #{inventory.items.size}, max: #{inventory.max_size}")
-          items.each do |item|
-            # Add item to world first if it's not already there
-            unless @world.get_entity(item.id)
-              @world.add_entity(item)
-              @logger.debug("[MessageSystem] Added item entity #{item.id} to world")
-            end
-            initial_size = inventory.items.size
-            if inventory.add(item)
-              items_added << item
-              @logger.info("[MessageSystem] Successfully added item '#{item.name || item.id}' to inventory. Size: #{initial_size} -> #{inventory.items.size}")
-            else
-              @logger.warn("[MessageSystem] Failed to add item '#{item.name || item.id}' to inventory. Inventory full? (size: #{inventory.items.size}/#{inventory.max_size})")
-            end
-          end
-          @logger.info("[MessageSystem] Final inventory size after adding items: #{inventory.items.size}, items added: #{items_added.size}")
-        elsif !items.empty?
-          @logger.warn("[MessageSystem] Player has no inventory component! Cannot add items.")
-        end
-
-        # Build pickup message: what was picked up, and the new gold total (#236)
-        pickup_parts = loot_parts(gold_amount, items_added)
-        if pickup_parts.any?
-          if gold_amount.positive?
-            add_message("loot.picked_up_gold", metadata: { items: Words.list(pickup_parts), total: player.get_component(:currency).value },
-                                               importance: :normal, category: :system)
-          else
-            add_message("loot.picked_up", metadata: { items: Words.list(pickup_parts) }, importance: :normal, category: :system)
-          end
-        end
-
-        # Update inventory option count if inventory option exists
-        if player.has_component?(:inventory)
-          inventory = player.get_component(:inventory)
-          @logger.info("[MessageSystem] Updating inventory option count. Current inventory size: #{inventory.items.size}, items: #{inventory.items.map { |i| i.name || i.id }.join(', ')}")
-          message_log = @manager.instance_variable_get(:@message_log)
-          existing_inventory_msg = message_log.messages.find { |msg| msg.content.to_s == "menu.inventory" }
-          if existing_inventory_msg
-            new_count = inventory.items.size
-            existing_inventory_msg.options = [
-              { key: 'i', content: I18n.t("menu.option.inventory", count: new_count), callback: :show_inventory }
-            ]
-            @logger.info("[MessageSystem] Updated inventory option count to #{new_count} after loot pickup")
-          else
-            @logger.debug("[MessageSystem] No existing inventory message found to update")
-          end
-        end
-
-        # Clear loot data
+        items = @last_loot_data[:items]
         @last_loot_data = nil
-        process_message_queue
-        @manager.toggle_selection_mode if @manager.selection_mode?
-        @logger.info("[MessageSystem] Player picked up loot: #{pickup_parts.join(", ")}")
+        player = @world.get_entity_by_name('Player')
+        inventory = player&.get_component(:inventory)
+        return @logger.warn("[MessageSystem] Player has no inventory; cannot pick up loot") unless inventory
+
+        added = items.select do |item|
+          @world.add_entity(item) unless @world.get_entity(item.id)
+          inventory.add(item).tap { |ok| @logger.warn("[MessageSystem] Inventory full; left #{item.name}") unless ok }
+        end
+        return if added.empty?
+
+        add_message("loot.picked_up", metadata: { items: Words.list(loot_parts(0, added)) }, importance: :normal, category: :system)
+        @logger.info("[MessageSystem] Player picked up loot: #{added.map(&:name).join(', ')}")
       end
 
       def handle_ignore_loot_callback
         return unless @last_loot_data
 
-        # Clear loot menu options
-        clear_loot_options
-
-        add_message("loot.ignored", importance: :normal, category: :system)
         @last_loot_data = nil
-        process_message_queue
-        @manager.toggle_selection_mode if @manager.selection_mode?
+        add_message("loot.ignored", importance: :normal, category: :system)
         @logger.info("[MessageSystem] Player ignored loot")
       end
 
@@ -693,16 +611,38 @@ module Vanilla
         process_message_queue
       end
 
-      # Clear options from previous combat collision messages to prevent duplicates
-      def clear_previous_combat_options
-        message_log = @manager.instance_variable_get(:@message_log)
-        message_log.messages.each do |msg|
-          # Check if this is a combat collision message
-          if msg.content.to_s == "combat.collision" || msg.content.to_s.include?("combat.collision")
-            msg.options = []
-            @logger.debug("[MessageSystem] Cleared options from previous combat collision message")
-          end
-        end
+      # "You pick up 10 gold. You have 10 gold."
+      def take_gold(amount)
+        player = @world.get_entity_by_name('Player')
+        return unless player
+
+        player.add_component(Vanilla::Components::CurrencyComponent.new(0, :gold)) unless player.has_component?(:currency)
+        currency = player.get_component(:currency)
+        currency.value += amount
+        add_message("loot.picked_up_gold", metadata: { items: "#{amount} gold", total: currency.value },
+                                           importance: :normal, category: :system)
+      end
+
+      # "Fight the orc?" with Attack and Run away. No Esc: the player must choose.
+      def open_fight_menu(monster)
+        @manager.toggle_selection_mode if @manager.selection_mode? # one menu at a time
+        options = [
+          UI::Option.new(key: '1', label: I18n.t('menu.option.attack'), detail: nil, action: :attack),
+          UI::Option.new(key: '2', label: I18n.t('menu.option.run_away'), detail: nil, action: :run_away)
+        ]
+        @menu_stack.open(UI::Menu.new(title: I18n.t('menu.title.fight', enemy: Words.noun(monster.name)),
+                                      options: options, focus: 0, cancel: nil))
+      end
+
+      # "The goblin dropped an apple and a mace", with Pick up and Leave. Esc leaves.
+      def open_loot_menu(monster_name, items)
+        leave = UI::Option.new(key: 'esc', label: I18n.t('menu.option.leave_loot').downcase, detail: nil, action: :leave_loot)
+        options = [
+          UI::Option.new(key: '1', label: I18n.t('menu.option.pickup_loot'), detail: nil, action: :pick_up_loot),
+          leave.with(key: '2', label: I18n.t('menu.option.leave_loot'))
+        ]
+        title = I18n.t('menu.title.loot', enemy: Words.noun(monster_name), loot: Words.list(loot_parts(0, items)))
+        @menu_stack.open(UI::Menu.new(title: title, options: options, focus: 0, cancel: leave))
       end
 
       # Whether two entities stand on neighbouring cells (or the same one).
@@ -724,17 +664,6 @@ module Vanilla
         return [second, first] if second&.has_tag?(:player) && first&.has_tag?(:monster)
 
         [nil, nil]
-      end
-
-      # Clear options from loot drop messages
-      def clear_loot_options
-        message_log = @manager.instance_variable_get(:@message_log)
-        message_log.messages.each do |msg|
-          if msg.content.to_s == "loot.dropped"
-            msg.options = []
-            @logger.debug("[MessageSystem] Cleared options from loot drop message")
-          end
-        end
       end
     end
   end

@@ -182,6 +182,31 @@
 - **Description**: A debug state dump was requested
 - **Data**: { state: Hash }
 
+### LOOT_DROPPED
+- **Type**: `loot_dropped`
+- **Description**: A monster the player killed dropped gold or items
+- **Data**: { loot: { gold: Integer, items: Array }, position: { row: Integer, column: Integer }, monster_id: String, monster_name: String, killer_id: String }
+
+### MENU_OPENED
+- **Type**: `menu_opened`
+- **Description**: A menu opened on the menu stack
+- **Data**: { title: String, keys: Array<String> }
+
+### MENU_FOCUS_MOVED
+- **Type**: `menu_focus_moved`
+- **Description**: The focus moved to another option in the open menu
+- **Data**: { title: String, key: String, label: String }
+
+### MENU_OPTION_CHOSEN
+- **Type**: `menu_option_chosen`
+- **Description**: The player chose an option, or Esc, in the open menu
+- **Data**: { title: String, key: String, action: Symbol }
+
+### MENU_CLOSED
+- **Type**: `menu_closed`
+- **Description**: A menu closed
+- **Data**: { title: String }
+
 ### COLLISION_DETECTED
 - **Type**: `collision_detected`
 - **Description**: A general collision between entities was detected

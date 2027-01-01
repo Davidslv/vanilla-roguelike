@@ -230,31 +230,4 @@ RSpec.describe Vanilla::Systems::MessageSystem do
       expect { system.handle_attack_monster_callback }.not_to raise_error
     end
   end
-
-  describe 'collision message with attack option' do
-    before do
-      allow(world).to receive(:get_entity).with(player.id).and_return(player)
-      allow(world).to receive(:get_entity).with(monster.id).and_return(monster)
-    end
-
-    it 'shows attack option when player collides with monster' do
-      system.handle_event(:entities_collided, {
-        entity_id: player.id,
-        other_entity_id: monster.id,
-        position: { row: 5, column: 6 }
-      })
-
-      system.update(nil) # Process message queue
-
-      messages = system.instance_variable_get(:@manager).instance_variable_get(:@message_log).messages
-      collision_messages = messages.select { |m| m.content == "combat.collision" || m.key == "combat.collision" }
-      expect(collision_messages).not_to be_empty
-
-      message = collision_messages.first
-      expect(message.options).not_to be_empty
-      expect(message.options.first[:key]).to eq('1')
-      expect(message.options.first[:callback]).to eq(:attack_monster)
-    end
-  end
 end
-

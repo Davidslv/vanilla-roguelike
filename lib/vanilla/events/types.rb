@@ -210,6 +210,35 @@ module Vanilla
           "{ state: Hash }"
         ),
 
+        # Loot events
+        loot_dropped: Event.new(
+          "loot_dropped",
+          "A monster the player killed dropped gold or items",
+          "{ loot: { gold: Integer, items: Array }, position: { row: Integer, column: Integer }, monster_id: String, monster_name: String, killer_id: String }"
+        ),
+
+        # Menu events (#239): what the player saw and chose
+        menu_opened: Event.new(
+          "menu_opened",
+          "A menu opened on the menu stack",
+          "{ title: String, keys: Array<String> }"
+        ),
+        menu_focus_moved: Event.new(
+          "menu_focus_moved",
+          "The focus moved to another option in the open menu",
+          "{ title: String, key: String, label: String }"
+        ),
+        menu_option_chosen: Event.new(
+          "menu_option_chosen",
+          "The player chose an option, or Esc, in the open menu",
+          "{ title: String, key: String, action: Symbol }"
+        ),
+        menu_closed: Event.new(
+          "menu_closed",
+          "A menu closed",
+          "{ title: String }"
+        ),
+
         # Collision events
         collision_detected: Event.new(
           "collision_detected",

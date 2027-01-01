@@ -16,7 +16,7 @@ module Vanilla
     ].freeze
 
     # Shown on the hint line after a menu's own keys.
-    CLOSE_MENU = Binding.new(keys: ['m'], label: 'm', action: 'close')
+    CLOSE_MENU = Binding.new(keys: ["\e", 'm'], label: 'esc', action: 'close')
     QUIT = MAP.last
 
     HINT_GAP = '   '

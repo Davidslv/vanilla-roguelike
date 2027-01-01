@@ -24,138 +24,73 @@ RSpec.describe Vanilla::Systems::MessageSystem do
     allow(Vanilla::ServiceRegistry).to receive(:register)
   end
 
-  describe 'enhanced combat menu' do
+  # #239: the fight menu lives on the menu stack, not on a message's options.
+  describe 'fight menu' do
     before do
       allow(world).to receive(:get_entity).with(player.id).and_return(player)
       allow(world).to receive(:get_entity).with(monster.id).and_return(monster)
+      allow(world).to receive(:emit_event)
+      player.add_component(Vanilla::Components::PositionComponent.new(row: 5, column: 6))
+      monster.add_component(Vanilla::Components::PositionComponent.new(row: 5, column: 7))
     end
 
-    it 'shows menu with attack and run away options on collision' do
-      system.handle_event(:entities_collided, {
-        entity_id: player.id,
-        other_entity_id: monster.id,
-        position: { row: 5, column: 6 }
-      })
-
-      system.update(nil) # Process message queue
-
-      messages = system.instance_variable_get(:@manager).instance_variable_get(:@message_log).messages
-      collision_messages = messages.select { |m| m.content == "combat.collision" || (m.respond_to?(:key) && m.key == "combat.collision") }
-      expect(collision_messages).not_to be_empty
-
-      message = collision_messages.first
-      expect(message.options).not_to be_empty
-      expect(message.options.size).to eq(2)
-
-      # Check option 1 (Attack)
-      attack_option = message.options.find { |opt| opt[:key] == '1' }
-      expect(attack_option).not_to be_nil
-      expect(attack_option[:callback]).to eq(:attack_monster)
-      expect(attack_option[:content]).to include("Attack")
-
-      # Check option 2 (Run Away)
-      run_away_option = message.options.find { |opt| opt[:key] == '2' }
-      expect(run_away_option).not_to be_nil
-      expect(run_away_option[:callback]).to eq(:run_away_from_monster)
-      expect(run_away_option[:content]).to include("Run away")
+    def collide(mover: player, other: monster)
+      system.handle_event(:entities_collided, { entity_id: mover.id, other_entity_id: other.id, position: { row: 5, column: 6 } })
     end
 
-    it 'raises the combat menu when a monster moves into the player (reversed collision order)' do
-      # entity_id is the mover (the monster); other_entity_id is the player.
-      system.handle_event(:entities_collided, {
-        entity_id: monster.id,
-        other_entity_id: player.id,
-        position: { row: 5, column: 6 }
-      })
+    it 'opens with Attack and Run away, and must be answered' do
+      collide
 
-      system.update(nil) # Process message queue
+      expect(system.menu.title).to eq('Fight the goblin?')
+      expect(system.menu.options.map { |option| [option.key, option.label, option.action] })
+        .to eq([['1', 'Attack', :attack], ['2', 'Run away', :run_away]])
+      expect(system.menu).to be_must_choose
+      expect(system.selection_mode?).to be(true)
+    end
 
-      messages = system.instance_variable_get(:@manager).instance_variable_get(:@message_log).messages
-      collision_messages = messages.select { |m| m.content == "combat.collision" || (m.respond_to?(:key) && m.key == "combat.collision") }
-      expect(collision_messages).not_to be_empty
-      expect(collision_messages.first.options.size).to eq(2)
+    it 'logs the bump as a plain message with no options' do
+      collide
+      system.update(nil)
 
-      # Collision data is normalised so callbacks treat the player as the actor
-      # and the monster as the target regardless of who moved.
+      message = system.get_recent_messages(1).first
+      expect(message.content).to eq('combat.collision')
+      expect(message.options).to be_empty
+    end
+
+    it 'opens when a monster moves into the player (reversed collision order)' do
+      collide(mover: monster, other: player)
+
+      expect(system.menu.title).to eq('Fight the goblin?')
       stored = system.instance_variable_get(:@last_collision_data)
-      expect(stored[:entity_id]).to eq(player.id)
-      expect(stored[:other_entity_id]).to eq(monster.id)
+      expect(stored).to include(entity_id: player.id, other_entity_id: monster.id)
     end
 
-    it 'option 1 triggers attack command' do
-      system.instance_variable_set(:@last_collision_data, {
-        entity_id: player.id,
-        other_entity_id: monster.id,
-        position: { row: 5, column: 6 }
-      })
-
-      # Set up positions
-      player.add_component(Vanilla::Components::PositionComponent.new(row: 5, column: 6)) unless player.get_component(:position)
-      monster.add_component(Vanilla::Components::PositionComponent.new(row: 5, column: 6)) unless monster.get_component(:position)
-
-      # Add options to message log so handle_input can find them
-      allow(system.instance_variable_get(:@manager)).to receive(:options).and_return([
-        { key: '1', content: "Attack Goblin [1]", callback: :attack_monster },
-        { key: '2', content: "Run Away [2]", callback: :run_away_from_monster }
-      ])
-
-      combat_system = instance_double('Vanilla::Systems::CombatSystem')
-      allow(world).to receive(:systems).and_return([[combat_system, 3]])
+    it 'attacks on 1' do
+      combat_system = instance_double(Vanilla::Systems::CombatSystem, process_turn_based_combat: nil)
       allow(combat_system).to receive(:is_a?).with(Vanilla::Systems::CombatSystem).and_return(true)
-      allow(combat_system).to receive(:process_turn_based_combat)
-      allow(world).to receive(:process_events).and_return(true)
-      allow(world).to receive(:respond_to?).with(:process_events, true).and_return(true)
-      allow(system).to receive(:update)
+      allow(world).to receive_messages(systems: [[combat_system, 3]], process_events: true)
+      collide
 
-      # Simulate selecting option 1
-      system.handle_input('1')
+      system.handle_menu_key('1')
 
       expect(combat_system).to have_received(:process_turn_based_combat).with(player, monster)
+      expect(system.menu).to be_nil
     end
 
-    it 'option 2 triggers run away command' do
-      system.instance_variable_set(:@last_collision_data, {
-        entity_id: player.id,
-        other_entity_id: monster.id,
-        position: { row: 5, column: 6 }
-      })
+    it 'queues a run away on 2' do
+      collide
 
-      # Set up positions
-      player.add_component(Vanilla::Components::PositionComponent.new(row: 5, column: 6)) unless player.get_component(:position)
-      monster.add_component(Vanilla::Components::PositionComponent.new(row: 5, column: 6)) unless monster.get_component(:position)
+      system.handle_menu_key('2')
 
-      # Add options to message log so handle_input can find them
-      allow(system.instance_variable_get(:@manager)).to receive(:options).and_return([
-        { key: '1', content: "Attack Goblin [1]", callback: :attack_monster },
-        { key: '2', content: "Run Away [2]", callback: :run_away_from_monster }
-      ])
-
-      expect(world).to receive(:queue_command) do |command|
-        expect(command).to be_a(Vanilla::Commands::RunAwayCommand)
-      end
-
-      # Simulate selecting option 2
-      system.handle_input('2')
+      expect(world).to have_received(:queue_command).with(an_instance_of(Vanilla::Commands::RunAwayCommand))
+      expect(system.menu).to be_nil
     end
 
-    it 'menu options are properly formatted with enemy name' do
-      monster.name = "Troll"
+    it 'names the monster in lower case in the title' do
+      monster.name = 'Troll'
+      collide
 
-      system.handle_event(:entities_collided, {
-        entity_id: player.id,
-        other_entity_id: monster.id,
-        position: { row: 5, column: 6 }
-      })
-
-      system.update(nil) # Process message queue
-
-      messages = system.instance_variable_get(:@manager).instance_variable_get(:@message_log).messages
-      collision_messages = messages.select { |m| m.content == "combat.collision" || (m.respond_to?(:key) && m.key == "combat.collision") }
-      message = collision_messages.first
-
-      attack_option = message.options.find { |opt| opt[:key] == '1' }
-      expect(attack_option[:content]).to eq("Attack the troll")
+      expect(system.menu.title).to eq('Fight the troll?')
     end
   end
 end
-
