@@ -67,27 +67,10 @@ module Vanilla
         }
         event_data[:killer_id] = killer.id if killer
 
-        # Generate loot if monster was killed by player
-        if !was_player && killer && killer.has_tag?(:player)
-          loot_system = @world.systems.find { |s, _| s.is_a?(Vanilla::Systems::LootSystem) }&.first
-          if loot_system
-            loot = loot_system.generate_loot(depth: @world.current_level&.difficulty || 1)
-            # Only emit loot event if there's actually loot
-            if loot[:gold] > 0 || !loot[:items].empty?
-              position = entity.get_component(:position)
-              emit_event(:loot_dropped, {
-                loot: loot,
-                position: position ? { row: position.row, column: position.column } : nil,
-                monster_id: entity.id,
-                monster_name: entity.name, # the monster is gone by the time the message is written (#236)
-                killer_id: killer.id
-              })
-            end
-          end
-        end
-
         emit_xp_for_kill(entity, killer)
         emit_event(:combat_death, event_data)
+        # After the death, so the log reads "You slay the orc!" before the drop (#254)
+        drop_loot(entity, killer) unless was_player
         if was_player
           # The player stays in the world; the game ends instead (#159).
           @world.player_died(cause: :combat, killer: killer)
@@ -109,6 +92,26 @@ module Vanilla
 
         level.remove_entity(entity)
         level.update_grid_with_entities
+      end
+
+      # Loot from a monster the player killed. Emitted only when there is some.
+      def drop_loot(entity, killer)
+        return unless killer&.has_tag?(:player)
+
+        loot_system = @world.systems.find { |s, _| s.is_a?(Vanilla::Systems::LootSystem) }&.first
+        return unless loot_system
+
+        loot = loot_system.generate_loot(depth: @world.current_level&.difficulty || 1)
+        return if loot[:gold].zero? && loot[:items].empty?
+
+        position = entity.get_component(:position)
+        emit_event(:loot_dropped, {
+                     loot: loot,
+                     position: position ? { row: position.row, column: position.column } : nil,
+                     monster_id: entity.id,
+                     monster_name: entity.name, # the monster is gone by the time the message is written (#236)
+                     killer_id: killer.id
+                   })
       end
 
       # A kill worth XP tells ProgressionSystem who earned it (#182). The
