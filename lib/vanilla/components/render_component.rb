@@ -13,10 +13,11 @@ module Vanilla
       # @param color [Symbol, nil] The color to use, or nil for default
       # @param layer [Integer] The rendering layer (z-index)
       # @param entity_type [String, nil] The entity type, defaults to character
-      # @raise [ArgumentError] If the character is invalid
+      # @raise [ArgumentError] If the character is not one visible character
       def initialize(character:, color: nil, layer: 0, entity_type: nil)
-        unless Vanilla::Support::TileType.valid?(character)
-          raise ArgumentError, "Invalid character type: #{character}"
+        # Any glyph: entities are drawn over the grid, not stored in it (#186)
+        unless character.is_a?(String) && character.match?(/\A\S\z/)
+          raise ArgumentError, "Invalid character: #{character.inspect}"
         end
 
         @character = character

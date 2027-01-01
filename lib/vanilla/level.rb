@@ -34,8 +34,11 @@ module Vanilla
       cell = @grid[position.row, position.column]
       return unless cell
 
+      # Monsters are drawn over the grid by the renderer, never stored in it (#186)
+      return if entity.has_tag?(:monster)
+
       render = entity.get_component(:render)
-      cell.tile = render.character if render && render.character # Always set entity tile
+      cell.tile = render.character if render && render.character
       @logger.debug("Updated grid at: [#{position.row}, #{position.column}] to tile: #{cell.tile}")
     end
 

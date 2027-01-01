@@ -127,7 +127,6 @@ module Vanilla
 
         monster = Vanilla::EntityFactory.create_monster(monster_type, cell.row, cell.column, health, damage,
                                                         xp_value: self.class.xp_value(monster_type, level))
-        cell.tile = Vanilla::Support::TileType::MONSTER
         @monsters << monster
         @world.add_entity(monster) # Add to World entities, Level sync happens later
         @logger.info("Spawned #{monster_type} at [#{cell.row}, #{cell.column}] with #{health} HP and #{damage} damage")

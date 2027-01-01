@@ -110,12 +110,13 @@ RSpec.describe 'Bumping into monsters', type: :integration do # rubocop:disable 
       place_monster(target)
       monster.get_component(:health).current_health = 1
 
+      glyph = monster.get_component(:render).character
       game.press(keys[direction])
-      expect(target.tile).to eq(monster.get_component(:render).character)
+      expect(game.drawn_at(target.row, target.column)).to eq(glyph)
       game.press('1')
 
       expect(game.world.get_entity(monster.id)).to be_nil
-      expect(target.tile).not_to eq(monster.get_component(:render).character)
+      expect(game.drawn_at(target.row, target.column)).not_to eq(glyph)
     end
 
     it 'does not move the monster on a free action' do

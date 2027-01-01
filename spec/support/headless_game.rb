@@ -208,6 +208,15 @@ class HeadlessGame
     @frame_recorder.lines
   end
 
+  # The character the map shows in a cell, colours stripped. The map starts
+  # after its top border; rows take two lines, columns four characters
+  # ("| x "). Monsters are drawn over the grid, not stored in it (#186).
+  def drawn_at(row, column)
+    lines = screen.map { |line| line.gsub(/\e\[[\d;]*m/, '') }
+    top = lines.index { |line| line.start_with?('+---') }
+    lines[top + 1 + (row * 2)][(column * 4) + 2]
+  end
+
   def recent_messages(limit = 10)
     @message_system.get_recent_messages(limit)
   end

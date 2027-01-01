@@ -56,7 +56,9 @@ module Vanilla
       end
 
       # --- Core Lifecycle Methods ---
-      def draw_grid(grid, algorithm, visibility: nil, dev_mode: nil)
+      # @param creatures [Hash{Array(Integer, Integer) => String}] glyphs drawn
+      #   over the grid in visible cells, by [row, column] (#186)
+      def draw_grid(grid, algorithm, visibility: nil, dev_mode: nil, creatures: {})
         Vanilla::Logger.instance.warn("[TerminalRenderer] Drawing grid with algorithm: #{algorithm}")
 
         fov_active = visibility && !dev_mode&.fov_disabled
@@ -81,7 +83,7 @@ module Vanilla
 
               if is_visible
                 # Currently visible - render normally
-                row_cells += " #{paint_tile(cell.tile || '.')} "
+                row_cells += " #{visible_tile(cell, creatures)} "
               elsif is_explored
                 # Explored but not visible - render dimmed (walls only, no entities)
                 # Show the terrain but replace entities with floor
@@ -104,7 +106,7 @@ module Vanilla
               end
             else
               # FOV disabled - render normally
-              row_cells += " #{paint_tile(cell.tile || '.')} "
+              row_cells += " #{visible_tile(cell, creatures)} "
               row_cells += col == grid.columns - 1 ? "|" : (cell.linked?(cell.east) ? " " : "|")
               row_walls += cell.linked?(cell.south) ? "   +" : "---+"
             end
@@ -192,6 +194,14 @@ module Vanilla
         Vanilla::Support::TileType::ARMOR => :item
       }.freeze
 
+      # A creature standing in the cell, or the cell's own tile
+      def visible_tile(cell, creatures)
+        creature = creatures[[cell.row, cell.column]]
+        return Vanilla::Theme.current.paint(:monster, creature) if creature
+
+        paint_tile(cell.tile || '.')
+      end
+
       def paint_tile(tile)
         role = TILE_ROLES[tile]
         role ? Vanilla::Theme.current.paint(role, tile) : tile
@@ -212,7 +222,6 @@ module Vanilla
         # These should be hidden when not visible
         case tile
         when Vanilla::Support::TileType::PLAYER,
-             Vanilla::Support::TileType::MONSTER,
              Vanilla::Support::TileType::STAIRS
           # Replace entities with floor/empty
           Vanilla::Support::TileType::FLOOR
