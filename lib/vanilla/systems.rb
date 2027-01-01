@@ -36,5 +36,6 @@ module Vanilla
     require_relative 'systems/hunger_system'
     require_relative 'systems/progression_system'
     require_relative 'systems/regeneration_system'
+    require_relative 'systems/monster_trait_system'
   end
 end

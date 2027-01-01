@@ -150,5 +150,25 @@ RSpec.describe Vanilla::Systems::MonsterAISystem do
         expect(directions_over(50)).to eq(first_run)
       end
     end
+
+    context 'when the monster is fleeing with stolen gold (#189)' do
+      let(:monster_column) { 2 }
+
+      before { monster.add_component(Vanilla::Components::FleeingComponent.new(stolen_gold: 5)) }
+
+      it 'steps away from the player' do
+        system.handle_event(:turn_ended, { turn: 1 })
+        expect(movement_system).to have_received(:move).with(monster, :west)
+      end
+
+      context 'when it is cornered at the far end' do
+        let(:monster_column) { 0 }
+
+        it 'stays put' do
+          system.handle_event(:turn_ended, { turn: 1 })
+          expect(movement_system).not_to have_received(:move)
+        end
+      end
+    end
   end
 end

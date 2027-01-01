@@ -93,6 +93,14 @@ RSpec.describe Vanilla::Systems::RegenerationSystem do
     expect(health.current_health).to eq(50)
   end
 
+  it 'starts the 8 turns again after poison damage (#189)' do
+    turns(6)
+    system.handle_event(:poison_damage, { entity_id: player.id, damage: 1, current_health: 49 })
+    turns(2)
+
+    expect(health.current_health).to eq(50)
+  end
+
   describe 'the regenerate trait (#190)' do
     let(:troll_health) { Vanilla::Components::HealthComponent.new(max_health: 30, current_health: 27) }
     let(:troll) { monster_with(:regenerate, troll_health) }

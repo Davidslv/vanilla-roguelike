@@ -33,5 +33,7 @@ module Vanilla
     require_relative 'components/experience_component'
     require_relative 'components/trait_component'
     require_relative 'components/regeneration_component'
+    require_relative 'components/poison_component'
+    require_relative 'components/fleeing_component'
   end
 end

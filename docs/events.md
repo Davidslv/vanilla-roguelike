@@ -127,6 +127,31 @@
 - **Description**: An entity healed naturally after turns without damage
 - **Data**: { entity_id: String, amount: Integer, current_health: Integer }
 
+### POISONED
+- **Type**: `poisoned`
+- **Description**: A monster's bite poisoned an entity
+- **Data**: { entity_id: String, source_name: String }
+
+### POISON_DAMAGE
+- **Type**: `poison_damage`
+- **Description**: A poisoned entity lost health at the end of a turn
+- **Data**: { entity_id: String, damage: Integer, current_health: Integer }
+
+### POISON_ENDED
+- **Type**: `poison_ended`
+- **Description**: The poison on an entity wore off
+- **Data**: { entity_id: String }
+
+### GOLD_STOLEN
+- **Type**: `gold_stolen`
+- **Description**: A thief took some of an entity's gold and broke off the fight
+- **Data**: { entity_id: String, thief_id: String, thief_name: String, amount: Integer, gold_left: Integer }
+
+### ARMOR_CORRODED
+- **Type**: `armor_corroded`
+- **Description**: Acid took defense off an entity's equipped armor
+- **Data**: { entity_id: String, source_name: String, item_name: String, defense: Integer }
+
 ### PLAYER_DIED
 - **Type**: `player_died`
 - **Description**: The player died and the game is over

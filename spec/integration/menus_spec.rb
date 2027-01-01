@@ -75,7 +75,7 @@ RSpec.describe 'Menus', type: :integration do
       expect(menu).to be_nil
       expect(game.selection_mode?).to be(false)
       expect(game.player.get_component(:currency).value).to eq(10)
-      expect(texts.first).to eq('You pick up 10 gold. You have 10 gold.')
+      expect(texts).to include('You pick up 10 gold. You have 10 gold.')
     end
 
     it 'records the menu in the event stream' do

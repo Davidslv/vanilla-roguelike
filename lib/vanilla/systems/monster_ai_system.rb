@@ -25,7 +25,8 @@ module Vanilla
     #
     # Movement traits (#188): a monster with :slow (the zombie) acts only on
     # even turns. A monster with :erratic (the bat) takes a random step
-    # ERRATIC_CHANCE of the time instead of heading for its target.
+    # ERRATIC_CHANCE of the time instead of heading for its target. A monster
+    # with a FleeingComponent (a cutpurse with stolen gold, #189) walks away.
     class MonsterAISystem < System
       ERRATIC_CHANCE = 0.5
 
@@ -60,7 +61,9 @@ module Vanilla
           next unless can_see?(monster, target)
           next if resting?(monster, turn)
 
-          if erratic_step?(monster)
+          if monster.has_component?(:fleeing)
+            step_away(monster, grid, distances)
+          elsif erratic_step?(monster)
             step_randomly(monster, grid)
           else
             step_toward(monster, grid, distances)
@@ -88,6 +91,19 @@ module Vanilla
         monster_cell = cell_for(grid, monster)
         next_cell = monster_cell&.links&.sample
         return unless next_cell
+
+        direction = direction_between(monster_cell, next_cell)
+        movement_system&.move(monster, direction) if direction
+      end
+
+      # A thief with stolen gold (#189) climbs the distance field instead.
+      def step_away(monster, grid, distances)
+        monster_cell = cell_for(grid, monster)
+        current_distance = monster_cell && distances[monster_cell]
+        return unless current_distance
+
+        next_cell = monster_cell.links.select { |cell| distances[cell] }.max_by { |cell| distances[cell] }
+        return unless next_cell && distances[next_cell] > current_distance
 
         direction = direction_between(monster_cell, next_cell)
         movement_system&.move(monster, direction) if direction

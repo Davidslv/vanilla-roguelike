@@ -28,6 +28,8 @@ en:
     flee_attempt: "You attempt to run away..."
     flee_success: "You successfully escape!"
     flee_failed: "The %{enemy} catches you as you flee!"
+    gold_stolen: "The %{enemy} steals %{amount} gold and runs!"
+    armor_corroded: "Acid from the %{enemy} eats at your %{item}. Its defense is now %{defense}."
 
   loot:
     picked_up: "You pick up %{items}."
@@ -144,7 +146,9 @@ en:
     item_unequipped: "You take off the %{item}."
 
   status:
-    poisoned: "You feel poison coursing through your veins!"
+    poisoned: "The %{enemy} poisons you!"
+    poison_damage: "The poison hurts you for %{damage} damage."
+    poison_ended: "The poison wears off."
     healed: "Your wounds mend as you regain %{amount} health."
     stunned: "You're stunned and lose your next turn!"
     starving: "Your stomach growls. You need food soon."
@@ -160,6 +164,7 @@ en:
     player_dies: "You have fallen to the %{enemy}. Your adventure ends here."
     generic_death: "The dungeon claims your life."
     starvation: "You collapse from hunger, too weak to go on."
+    poison: "The poison is too much. You fall and do not get up."
     trap_death: "A deadly trap ends your journey."
     stats_summary: "You reached floor %{floor}, slew %{kills} foes, and collected %{items} items."
     summary: "You reached floor %{floor}. Seed: %{seed}."
@@ -225,6 +230,7 @@ en:
     cause: "Cause of death: %{cause}"
     cause_combat: "Killed by %{killer}"
     cause_starvation: "Starved"
+    cause_poison: "Poisoned"
     cause_unknown: "Unknown"
     inventory: "Inventory:"
     no_items: "- (empty)"

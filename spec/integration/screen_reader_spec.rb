@@ -72,7 +72,8 @@ RSpec.describe 'Screen reader mode', type: :integration do # rubocop:disable RSp
     walk_to_orc
     press('1')
 
-    expect(lines).to include('status: HP 99 of 100 (was 100), gold 10 (was 0).')
+    # 1 from the bite, 1 from the poison it leaves (#189)
+    expect(lines).to include('status: HP 98 of 100 (was 100), gold 10 (was 0).')
     expect(lines).to include('combat: + You slay the rattlesnake!')
   end
 

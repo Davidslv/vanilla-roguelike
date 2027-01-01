@@ -19,6 +19,7 @@ module Vanilla
         @world.subscribe(:turn_ended, self)
         @world.subscribe(:combat_damage, self)
         @world.subscribe(:starvation_damage, self)
+        @world.subscribe(:poison_damage, self)
       end
 
       # Regeneration moves on turns, not frames.
@@ -28,7 +29,7 @@ module Vanilla
         case event_type
         when :turn_ended then end_turn
         when :combat_damage then hurt(data[:target_id])
-        when :starvation_damage then hurt(data[:entity_id])
+        when :starvation_damage, :poison_damage then hurt(data[:entity_id])
         end
       end
 

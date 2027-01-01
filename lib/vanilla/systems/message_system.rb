@@ -50,7 +50,7 @@ module Vanilla
         :level_transition_requested, :level_transitioned, :item_picked_up,
         :combat_attack, :combat_damage, :combat_miss, :combat_death, :player_died,
         :hunger_status_changed, :level_up, :combat_flee_success, :combat_flee_failed, :loot_dropped,
-        :turn_ended
+        :turn_ended, :poisoned, :poison_damage, :poison_ended, :gold_stolen, :armor_corroded
       ].freeze
 
       # --- Initialization ---
@@ -295,6 +295,7 @@ module Vanilla
         when :loot_dropped
           handle_loot_dropped(data)
         when :turn_ended then check_danger
+        when :poisoned, :poison_damage, :poison_ended, :gold_stolen, :armor_corroded then handle_trait(event_type, data)
         end
       end
 
@@ -558,6 +559,34 @@ module Vanilla
           attacker_name = attacker&.name || data[:source_name]
           add_message("combat.enemy_hit", metadata: { enemy: Words.noun(attacker_name), damage: damage }, importance: :high, category: :combat)
           process_message_queue # Process immediately so message appears during combat
+        end
+      end
+
+      # Monster traits (#189). Only what happens to the player is logged.
+      def handle_trait(event_type, data)
+        return unless @world.get_entity(data[:entity_id])&.has_tag?(:player)
+
+        end_fight if event_type == :gold_stolen
+        key, metadata = trait_message(event_type, data)
+        add_message(key, metadata: metadata, importance: :high, category: :combat)
+        process_message_queue
+      end
+
+      # The thief broke off the fight: the Fight/Run question is settled.
+      def end_fight
+        @last_collision_data = nil
+        @menu_stack.clear if menu&.must_choose?
+      end
+
+      def trait_message(event_type, data)
+        case event_type
+        when :poisoned then ['status.poisoned', { enemy: Words.noun(data[:source_name]) }]
+        when :poison_damage then ['status.poison_damage', { damage: data[:damage] }]
+        when :poison_ended then ['status.poison_ended', {}]
+        when :gold_stolen then ['combat.gold_stolen', { enemy: Words.noun(data[:thief_name]), amount: data[:amount] }]
+        when :armor_corroded
+          ['combat.armor_corroded',
+           { enemy: Words.noun(data[:source_name]), item: Words.noun(data[:item_name]), defense: data[:defense] }]
         end
       end
 

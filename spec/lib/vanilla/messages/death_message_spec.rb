@@ -16,6 +16,10 @@ RSpec.describe Vanilla::Messages::DeathMessage do
       expect(described_class.for(cause: :starvation)).to eq(['death.starvation', {}])
     end
 
+    it 'uses the poison message (#189)' do
+      expect(described_class.for(cause: :poison)).to eq(['death.poison', {}])
+    end
+
     it 'falls back to the generic message' do
       expect(described_class.for(cause: :mystery)).to eq(['death.generic_death', {}])
     end

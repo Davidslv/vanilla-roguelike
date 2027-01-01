@@ -65,4 +65,11 @@ RSpec.describe Vanilla::Morgue do
 
     expect(File.read(write)).to include('Cause of death: Starved')
   end
+
+  it 'says when the player died of poison (#189)' do
+    game.world.instance_variable_set(:@game_over, nil)
+    game.world.player_died(cause: :poison)
+
+    expect(File.read(write)).to include('Cause of death: Poisoned')
+  end
 end
