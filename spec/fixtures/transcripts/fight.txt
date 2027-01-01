@@ -10,7 +10,9 @@ Choose 1 or 2. You must choose.
 2 Run away, 2 of 2
 1 Attack, 1 of 2
 combat: ! The rattlesnake hits you for 1 damage!
+combat: ! The rattlesnake poisons you!
 combat: + You slay the rattlesnake!
 item: + You pick up 10 gold. You have 10 gold.
-status: HP 99 of 100 (was 100), gold 10 (was 0).
-status: HP 99 of 100. Gold 10. Depth 1. Not hungry. No monsters in view. Stairs found.
+combat: ! The poison hurts you for 1 damage.
+status: HP 98 of 100 (was 100), gold 10 (was 0).
+status: HP 98 of 100. Gold 10. Depth 1. Not hungry. No monsters in view. Stairs found.

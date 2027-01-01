@@ -11,9 +11,9 @@ module Vanilla
       GOOD_PREFIX = '+'
 
       DANGER = %w[
-        combat.enemy_hit combat.flee_failed
+        combat.enemy_hit combat.flee_failed combat.gold_stolen combat.armor_corroded
         hunger.hungry hunger.weak hunger.starving
-        status.poisoned status.stunned status.starving
+        status.poisoned status.poison_damage status.stunned status.starving
         items.cursed items.inventory_full
         exploration.trap_triggered environment.hazard
         events.low_health events.boss_appears
@@ -23,7 +23,7 @@ module Vanilla
         combat.player_kill combat.flee_success
         loot.picked_up loot.picked_up_gold
         progression.level_up progression.new_ability
-        status.healed hunger.ok exploration.secret_found events.achievement
+        status.healed status.poison_ended hunger.ok exploration.secret_found events.achievement
       ].freeze
 
       # @param key [String, Symbol] a locale key such as "combat.enemy_hit"

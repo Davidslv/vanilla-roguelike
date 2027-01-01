@@ -96,6 +96,7 @@ module Vanilla
       @world.add_system(Vanilla::Systems::ItemUseSystem.new(@world), 3.5)
       @world.add_system(Vanilla::Systems::ItemDropSystem.new(@world), 3.6)
       @world.add_system(Vanilla::Systems::EquipmentSystem.new(@world), 3.7)
+      @world.add_system(Vanilla::Systems::MonsterTraitSystem.new(@world), 3.8)
       @world.add_system(Vanilla::Systems::MonsterSystem.new(@world, player: @player), 4)
       @world.add_system(Vanilla::Systems::HungerSystem.new(@world), 4.5)
       @world.add_system(Vanilla::Systems::ProgressionSystem.new(@world), 4.6)

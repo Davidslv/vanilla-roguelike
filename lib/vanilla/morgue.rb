@@ -58,6 +58,7 @@ module Vanilla
       case game_over[:cause]
       when :combat then I18n.t('morgue.cause_combat', killer: Messages::Words.with_article(game_over[:killer_name]))
       when :starvation then I18n.t('morgue.cause_starvation')
+      when :poison then I18n.t('morgue.cause_poison')
       else game_over[:cause].to_s
       end
     end

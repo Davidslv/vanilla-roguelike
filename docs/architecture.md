@@ -185,6 +185,7 @@ Systems contain the logic that operates on entities with specific component comb
 | 3.5 | ItemUseSystem | Applies an item's effects when the player uses it (via `UseItemCommand`) |
 | 3.6 | ItemDropSystem | Puts a dropped item on the floor (via `DropItemCommand`) |
 | 3.7 | EquipmentSystem | Equips and unequips items (via `EquipItemCommand`). Combat reads equipped modifiers through `Vanilla::Equipment` |
+| 3.8 | MonsterTraitSystem | Monster on-hit traits: poison, steal gold, corrode armor. `CombatSystem` calls it after each hit; poison ticks on `turn_ended` |
 | 4 | MonsterSystem | Spawns and despawns monsters |
 | 4.5 | HungerSystem | Food clock: one food per turn, starvation damage and death |
 | 4.6 | ProgressionSystem | Adds XP from kills and levels up on doubling thresholds |

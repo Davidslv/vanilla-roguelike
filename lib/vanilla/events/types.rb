@@ -148,6 +148,31 @@ module Vanilla
           "An entity healed naturally after turns without damage",
           "{ entity_id: String, amount: Integer, current_health: Integer }"
         ),
+        poisoned: Event.new(
+          "poisoned",
+          "A monster's bite poisoned an entity",
+          "{ entity_id: String, source_name: String }"
+        ),
+        poison_damage: Event.new(
+          "poison_damage",
+          "A poisoned entity lost health at the end of a turn",
+          "{ entity_id: String, damage: Integer, current_health: Integer }"
+        ),
+        poison_ended: Event.new(
+          "poison_ended",
+          "The poison on an entity wore off",
+          "{ entity_id: String }"
+        ),
+        gold_stolen: Event.new(
+          "gold_stolen",
+          "A thief took some of an entity's gold and broke off the fight",
+          "{ entity_id: String, thief_id: String, thief_name: String, amount: Integer, gold_left: Integer }"
+        ),
+        armor_corroded: Event.new(
+          "armor_corroded",
+          "Acid took defense off an entity's equipped armor",
+          "{ entity_id: String, source_name: String, item_name: String, defense: Integer }"
+        ),
         player_died: Event.new(
           "player_died",
           "The player died and the game is over",

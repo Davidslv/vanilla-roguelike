@@ -107,6 +107,8 @@ module Vanilla
         return unless loot_system
 
         loot = loot_system.generate_loot(depth: @world.current_level&.difficulty || 1)
+        # A cutpurse gives back what it stole (#189)
+        loot[:gold] += entity.get_component(:fleeing)&.stolen_gold.to_i
         return if loot[:gold].zero? && loot[:items].empty?
 
         position = entity.get_component(:position)
@@ -117,6 +119,15 @@ module Vanilla
                      monster_name: entity.name, # the monster is gone by the time the message is written (#236)
                      killer_id: killer.id
                    })
+      end
+
+      # A monster trait acts on a hit that did not kill (#189). A cutpurse
+      # that steals breaks off the fight.
+      def apply_trait(attacker, target)
+        trait_system = @world.systems.find { |s, _| s.is_a?(Vanilla::Systems::MonsterTraitSystem) }&.first
+        return unless trait_system&.monster_hit(attacker, target)
+
+        @active_combat[:broken_off] = true if @active_combat
       end
 
       # A kill worth XP tells ProgressionSystem who earned it (#182). The
@@ -152,7 +163,7 @@ module Vanilla
         if hit
           damage = calculate_damage(attacker, target)
           apply_damage(target, damage, attacker)
-          check_death(target, attacker)
+          check_death(target, attacker) || apply_trait(attacker, target)
           @logger.info("[CombatSystem] #{attacker.id} hit #{target.id} for #{damage} damage")
         else
           # Emit miss event
@@ -219,6 +230,7 @@ module Vanilla
       # @return [Boolean] True if both entities are alive, false otherwise
       def combat_active?
         return false unless @active_combat
+        return false if @active_combat[:broken_off]
 
         player = @active_combat[:player]
         monster = @active_combat[:monster]

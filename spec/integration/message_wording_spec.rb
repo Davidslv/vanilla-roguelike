@@ -59,6 +59,6 @@ RSpec.describe 'Message wording', type: :integration do # rubocop:disable RSpec/
     walk_to_orc
     game.press('1')
 
-    expect(texts.first).to eq('You pick up 10 gold. You have 10 gold.')
+    expect(texts).to include('You pick up 10 gold. You have 10 gold.')
   end
 end

@@ -7,7 +7,8 @@ module Vanilla
     module DeathMessage
       KEYS = {
         combat: 'death.player_dies',
-        starvation: 'death.starvation'
+        starvation: 'death.starvation',
+        poison: 'death.poison'
       }.freeze
       FALLBACK = 'death.generic_death'
 
