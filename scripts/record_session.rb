@@ -106,6 +106,15 @@ class SessionRecorder
 
   private
 
+  # An empty settings file: the defaults, and no first-launch presets to
+  # swallow the key script (#243). The player's own settings are never read.
+  def default_settings_dir
+    @default_settings_dir ||= Dir.mktmpdir('vanilla-record-config').tap do |dir|
+      FileUtils.mkdir_p(File.join(dir, 'vanilla'))
+      File.write(File.join(dir, 'vanilla', 'settings.yml'), '')
+    end
+  end
+
   def path(ext)
     File.join(@out_dir, "#{@label}.#{ext}")
   end
@@ -126,7 +135,8 @@ class SessionRecorder
 
   def play(game_dir, log_dir)
     env = { 'TERM' => 'xterm-256color', 'COLUMNS' => @cols.to_s, 'LINES' => @rows.to_s,
-            'VANILLA_LOG_DIR' => log_dir, 'BUNDLE_GEMFILE' => File.join(game_dir, 'Gemfile') }.merge(@extra_env)
+            'VANILLA_LOG_DIR' => log_dir, 'BUNDLE_GEMFILE' => File.join(game_dir, 'Gemfile'),
+            'XDG_CONFIG_HOME' => default_settings_dir }.merge(@extra_env)
     reader, writer, pid = PTY.spawn(env, 'bundle', 'exec', 'ruby', 'bin/play.rb', "--seed=#{@seed}", *@game_args,
                                     chdir: game_dir)
     reader.winsize = [@rows, @cols]

@@ -4,10 +4,10 @@ require_relative 'command'
 
 module Vanilla
   module Commands
-    # p or Ctrl-P, and ?, on the map: open the message history or help as a
-    # full screen (#240). A free action, so it never ends the turn.
+    # p or Ctrl-P, ? and o on the map: open the message history, help or
+    # settings as a full screen (#240, #243). A free action, so it never ends the turn.
     class OpenScreenCommand < Command
-      # @param screen [Symbol] :history or :help
+      # @param screen [Symbol] :history, :help or :settings
       def initialize(screen)
         super()
         @screen = screen

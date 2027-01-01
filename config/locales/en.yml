@@ -66,6 +66,10 @@ en:
       history: "Messages"
       history_turns: "Messages   turns %{first}-%{last}, newest at the bottom"
       help: "Help: every key"
+      settings: "Settings"
+      presets: "How do you want to play?"
+      pause_monster: "%{monster} comes into view."
+      pause_health: "Your HP is low: %{current}/%{max}."
     # Inventory sections and search (#240)
     section:
       all: "All"
@@ -83,6 +87,31 @@ en:
     history:
       turn: "Turn"
       none: "No messages yet."
+    # The settings screen and first-launch presets (#243)
+    settings:
+      saved: "Changed settings are marked *. They are saved as you change them."
+      "on": "on"
+      "off": "off"
+      theme: "Theme"
+      verbosity: "Messages"
+      menu_wrap: "Menu wrap"
+      mouse: "Mouse"
+      pause_on_danger: "Pause on danger"
+      bump_to_attack: "Bump to attack"
+    presets:
+      later: "You can change this later with o."
+      standard:
+        name: "Standard"
+        about: "map, colour, hint line"
+      low_vision:
+        name: "Low vision"
+        about: "high-contrast theme, no dimming"
+      reading:
+        name: "Reading"
+        about: "fewer messages, pause on danger"
+      colour_blind:
+        name: "Colour-blind"
+        about: "colour-blind-safe theme, symbols kept"
     # Equipped items, in words (#240)
     equipped:
       wielded: "(wielded)"
@@ -98,6 +127,7 @@ en:
       back_to_inventory: "back to inventory"
       pickup_loot: "Pick up"
       leave_loot: "Leave"
+      go_on: "Go on"
   
   inventory:
     empty: "Your inventory is empty."

@@ -10,8 +10,11 @@ module Vanilla
     # tapes record what the player saw and chose.
     class MenuStack
       # @param emit [#call] called with (event_type, data) for each change
-      def initialize(emit:)
+      # @param wrap [#call] whether the focus wraps at the ends (#243: the
+      #   menu wrap setting)
+      def initialize(emit:, wrap: -> { true })
         @emit = emit
+        @wrap = wrap
         @menus = []
       end
 
@@ -58,7 +61,9 @@ module Vanilla
       def move_focus(delta)
         return if top.nil? || top.options.empty?
 
-        menu = top.with(focus: (top.focus + delta) % top.options.size)
+        last = top.options.size - 1
+        focus = @wrap.call ? (top.focus + delta) % top.options.size : (top.focus + delta).clamp(0, last)
+        menu = top.with(focus: focus)
         @menus[-1] = menu
         option = menu.focused_option
         @emit.call(:menu_focus_moved, { title: menu.title, key: option.key, label: option.label })

@@ -7,6 +7,7 @@ require_relative '../messages/message_log'
 require_relative '../messages/message_manager'
 require_relative '../messages/inventory_menu'
 require_relative '../messages/history_menu'
+require_relative '../messages/settings_menu'
 require_relative '../messages/words'
 require_relative '../ui'
 
@@ -18,6 +19,9 @@ module Vanilla
       UI = Vanilla::UI
       InventoryMenu = Vanilla::Messages::InventoryMenu
       HistoryMenu = Vanilla::Messages::HistoryMenu
+      SettingsMenu = Vanilla::Messages::SettingsMenu
+      # Pause on danger (#243): HP at a quarter or below
+      LOW_HEALTH_SHARE = 0.25
 
       # Keys inside a menu on the menu stack (#239). j and k move the focus
       # there, because the map is not taking moves while a menu is open.
@@ -44,7 +48,8 @@ module Vanilla
         :entity_moved, :monster_spawned, :monster_despawned, :entities_collided,
         :level_transition_requested, :level_transitioned, :item_picked_up,
         :combat_attack, :combat_damage, :combat_miss, :combat_death, :player_died,
-        :hunger_status_changed, :level_up, :combat_flee_success, :combat_flee_failed, :loot_dropped
+        :hunger_status_changed, :level_up, :combat_flee_success, :combat_flee_failed, :loot_dropped,
+        :turn_ended
       ].freeze
 
       # --- Initialization ---
@@ -55,7 +60,12 @@ module Vanilla
         @manager = Vanilla::Messages::MessageManager.new
         @last_collision_data = nil
         @last_loot_data = nil
-        @menu_stack = UI::MenuStack.new(emit: ->(type, data) { emit_event(type, data) })
+        @menu_stack = UI::MenuStack.new(emit: ->(type, data) { emit_event(type, data) },
+                                        wrap: -> { Vanilla::Settings.current.menu_wrap })
+        # Pause on danger (#243) compares each turn with the last: UI state,
+        # like the menu stack.
+        @seen_monster_ids = []
+        @last_health_share = 1.0
         # The open screen's section, search and scroll. UI state, like the
         # menu stack: never saved, never read by game systems.
         @screen_view = FRESH_SCREEN_VIEW
@@ -100,11 +110,21 @@ module Vanilla
         show_inventory
       end
 
-      # p or Ctrl-P, and ?, on the map (#240): the message history or help.
-      # @param screen [Symbol] :history or :help
+      # p or Ctrl-P, ? and o on the map (#240, #243): the message history,
+      # help or settings.
+      # @param screen [Symbol] :history, :help or :settings
       def open_screen(screen)
         @screen_view = FRESH_SCREEN_VIEW
-        screen == :help ? @menu_stack.open(HistoryMenu.help_menu) : show_history
+        case screen
+        when :help then @menu_stack.open(HistoryMenu.help_menu)
+        when :settings then @menu_stack.open(SettingsMenu.settings_menu(Vanilla::Settings.current))
+        else show_history
+        end
+      end
+
+      # The first launch (#243): how do you want to play?
+      def open_presets
+        @menu_stack.open(SettingsMenu.presets_menu)
       end
 
       # Whether the player is typing a search. Then q is a letter, not Quit.
@@ -140,6 +160,8 @@ module Vanilla
         when :leave_loot then handle_ignore_loot_callback
         when :select_item then open_item_actions(option.target)
         when :use_item, :drop_item, :toggle_equip then handle_item_action_callback(option.action, option.target)
+        when :change_setting then change_setting(option.target)
+        when :choose_preset then apply_settings(Vanilla::Settings::PRESETS.fetch(option.target)[:settings])
         end
         process_message_queue
       end
@@ -230,7 +252,12 @@ module Vanilla
               importance: :high,
               category: :combat)
             process_message_queue
-            open_fight_menu(monster)
+            # Bump to attack (#243, Proposal 014 D2): no Fight/Run menu
+            if Vanilla::Settings.current.bump_to_attack
+              handle_attack_monster_callback
+            else
+              open_fight_menu(monster)
+            end
           elsif entity&.has_tag?(:player) && other&.has_tag?(:stairs)
             add_message("level.stairs_found", importance: :normal)
             process_message_queue
@@ -260,6 +287,7 @@ module Vanilla
           handle_flee_failed(data)
         when :loot_dropped
           handle_loot_dropped(data)
+        when :turn_ended then check_danger
         end
       end
 
@@ -620,6 +648,63 @@ module Vanilla
         monster = @world.get_entity(data[:monster_id])
         add_message("combat.flee_failed", metadata: { enemy: Words.noun(monster&.name) }, importance: :high, category: :combat)
         process_message_queue
+      end
+
+      # One step of a setting, saved at once; the screen stays on it (#243)
+      def change_setting(key)
+        settings = Vanilla::Settings.current
+        apply_settings(settings.with(key => settings.next_value(key)))
+        @menu_stack.open(SettingsMenu.settings_menu(Vanilla::Settings.current, key))
+      end
+
+      # Use these settings from now on, save them, and switch the theme.
+      def apply_settings(settings)
+        Vanilla::ServiceRegistry.register(:settings, settings)
+        path = Vanilla::ServiceRegistry.get(:settings_path)
+        settings.save(path) if path
+        theme = Vanilla::Theme.select(env: ENV, no_color: Vanilla::ServiceRegistry.get(:no_color) || false,
+                                      name: settings.theme)
+        Vanilla::ServiceRegistry.register(:theme, theme)
+      end
+
+      # Pause on danger (#243, COGA 4.9.1): after a turn, stop for a key when
+      # HP first falls to a quarter or below, or a monster comes into view.
+      def check_danger
+        reason = [low_health_reason, new_monster_reason].compact.first
+        return unless reason && Vanilla::Settings.current.pause_on_danger && menu.nil?
+
+        go_on = UI::Option.new(key: '1', label: I18n.t('menu.option.go_on'), action: :resume)
+        @menu_stack.open(UI::Menu.new(title: reason, options: [go_on], cancel: go_on.with(key: 'esc', label: 'go on')))
+      end
+
+      def low_health_reason
+        health = @world.get_entity_by_name('Player')&.get_component(:health)
+        return unless health
+
+        share = health.current_health.fdiv(health.max_health)
+        crossed = share <= LOW_HEALTH_SHARE && @last_health_share > LOW_HEALTH_SHARE
+        @last_health_share = share
+        I18n.t('menu.title.pause_health', current: health.current_health, max: health.max_health) if crossed
+      end
+
+      # Monsters the player can see now that they couldn't see last turn
+      def new_monster_reason
+        visible = visible_monsters
+        new_monster = visible.find { |monster| !@seen_monster_ids.include?(monster.id) }
+        @seen_monster_ids = visible.map(&:id)
+        return unless new_monster
+
+        I18n.t('menu.title.pause_monster', monster: Words.sentence_start(Words.with_article(new_monster.name)))
+      end
+
+      def visible_monsters
+        visibility = @world.get_entity_by_name('Player')&.get_component(:visibility)
+        return [] unless visibility
+
+        @world.query_entities([:position]).select do |entity|
+          position = entity.get_component(:position)
+          entity.has_tag?(:monster) && visibility.tile_visible?(position.row, position.column)
+        end
       end
 
       # "You pick up 10 gold. You have 10 gold."

@@ -16,7 +16,7 @@ RSpec.describe Vanilla::Keys do
   end
 
   it 'lists only keys the input handler acts on' do
-    keys = described_class::MAP.flat_map(&:keys)
+    keys = (described_class::MAP + described_class::MAP_MORE).flat_map(&:keys)
     ignored = keys.select { |key| input_handler.send(:process_command, key, player).is_a?(Vanilla::Commands::NullCommand) }
 
     expect(ignored).to be_empty

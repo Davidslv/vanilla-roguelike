@@ -15,9 +15,7 @@ module Vanilla
       @screen = Vanilla::Renderers::Screen.new
       # InputSystem reads the last frame to find the option a click is on (#241)
       Vanilla::ServiceRegistry.register(:screen, @screen)
-      # NO_COLOR, --no-color and --theme pick the colours (#242)
-      theme = Vanilla::Theme.select(env: ENV, no_color: options[:no_color], name: options[:theme])
-      Vanilla::ServiceRegistry.register(:theme, theme)
+      load_settings(options)
       # Lines printed again on the main screen once the game leaves the
       # alternate screen (#237): the death summary, then how to replay.
       @farewell = []
@@ -42,6 +40,7 @@ module Vanilla
       @fov_system&.update(nil)
       @logger.debug("[Game] Game#start - Rendering")
       @screen.enter(features: detect_terminal_features)
+      offer_presets
       render
       @logger.debug("[Game] Game#start - Starting game loop")
       game_loop
@@ -55,6 +54,7 @@ module Vanilla
       Vanilla::ServiceRegistry.unregister(:game)
       Vanilla::ServiceRegistry.unregister(:screen)
       Vanilla::ServiceRegistry.unregister(:theme)
+      [:settings, :settings_path, :no_color].each { |service| Vanilla::ServiceRegistry.unregister(service) }
     end
 
     # --- State Queries ---
@@ -186,7 +186,30 @@ module Vanilla
     def detect_terminal_features
       return Vanilla::Renderers::TerminalFeatures::NONE unless $stdout.tty?
 
-      Vanilla::Renderers::TerminalFeatures.detect(input: $stdin, output: $stdout)
+      features = Vanilla::Renderers::TerminalFeatures.detect(input: $stdin, output: $stdout)
+      Vanilla::Settings.current.mouse ? features : features.with(mouse: false) # the mouse setting (#243)
+    end
+
+    # The settings file (#243), and the theme: NO_COLOR and --no-color first,
+    # then --theme, then the saved setting (#242).
+    def load_settings(options)
+      path = options[:settings_path] || Vanilla::Settings.default_path
+      saved = Vanilla::Settings.load(path)
+      @first_launch = saved.nil?
+      settings = saved || Vanilla::Settings::DEFAULT
+      Vanilla::ServiceRegistry.register(:settings, settings)
+      Vanilla::ServiceRegistry.register(:settings_path, path)
+      Vanilla::ServiceRegistry.register(:no_color, options[:no_color] || false)
+      theme = Vanilla::Theme.select(env: ENV, no_color: options[:no_color], name: options[:theme] || settings.theme)
+      Vanilla::ServiceRegistry.register(:theme, theme)
+    end
+
+    # The first launch at a real terminal asks how you want to play (#243).
+    # Specs and pipes never see it.
+    def offer_presets
+      return unless @first_launch && $stdin.tty? && $stdout.tty?
+
+      Vanilla::ServiceRegistry.get(:message_system)&.open_presets
     end
 
     def leave_screen

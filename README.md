@@ -52,12 +52,15 @@ Find the stairs to go down a level. Each level is a new maze, with more monsters
 | Left and right, `/` | In the inventory: switch section (All, Weapons, Armour, Potions, Scrolls), or search by name. Esc clears the search |
 | `p` or `Ctrl+P` | Message history: the last 100 messages with their turns. Up/down and PgUp/PgDn scroll, `/` searches |
 | `?` | Help: every key |
+| `o` | Settings: theme, messages, menu wrap, mouse, pause on danger, bump to attack. Saved in `~/.config/vanilla/settings.yml`; changed ones are marked `*` |
 | Mouse click | On terminals with mouse reporting (kitty, iTerm2, WezTerm and others): click a menu option or inventory line to choose it. The keyboard still does everything |
 | `1`, `2`, ... | Pick an option in the fight, loot or item menu (the key is shown next to it) |
 | Up and down, then Enter | Move to an option and pick it. `j` and `k` also work in numbered menus |
 | `Esc` | Back, or close a menu. The fight menu can't be closed: choose Attack or Run away |
 | `f` | Toggle field of view |
 | `q` or `Ctrl+C` | Quit |
+
+The first time you play, the game asks how you want to play: Standard, Low vision (high-contrast theme), Reading (fewer messages, pause on danger) or Colour-blind. Change any of it later with `o`. Pause on danger stops for a key when a monster comes into view or your HP falls to a quarter, so a held key can't walk you into trouble.
 
 > [!IMPORTANT]
 > You get hungry as you play. Every action that takes time uses up food, and the HUD warns you with `Hungry`, then `Weak`, then `Starving`. Starving costs health each turn and can kill you. Monsters sometimes drop apples: pick them up, then eat one with `m`, `i`, the apple's number, then `1`.
