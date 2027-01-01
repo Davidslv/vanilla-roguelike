@@ -13,6 +13,8 @@ module Vanilla
       @high_scores = Vanilla::HighScores.new(path: options[:scores_path] || Vanilla::HighScores::DEFAULT_PATH)
       @logger = Vanilla::Logger.instance
       @screen = Vanilla::Renderers::Screen.new
+      # InputSystem reads the last frame to find the option a click is on (#241)
+      Vanilla::ServiceRegistry.register(:screen, @screen)
       # Lines printed again on the main screen once the game leaves the
       # alternate screen (#237): the death summary, then how to replay.
       @farewell = []
@@ -36,7 +38,7 @@ module Vanilla
       # Run FOV system once before first render to ensure player is visible
       @fov_system&.update(nil)
       @logger.debug("[Game] Game#start - Rendering")
-      @screen.enter
+      @screen.enter(features: detect_terminal_features)
       render
       @logger.debug("[Game] Game#start - Starting game loop")
       game_loop
@@ -48,6 +50,7 @@ module Vanilla
       @logger.info("Game cleanup")
       @display&.cleanup
       Vanilla::ServiceRegistry.unregister(:game)
+      Vanilla::ServiceRegistry.unregister(:screen)
     end
 
     # --- State Queries ---
@@ -175,6 +178,13 @@ module Vanilla
 
     # Hands the terminal back, even after a crash or Ctrl+C, and leaves the
     # death summary and the seed in the shell's scrollback.
+    # Only at a real terminal: specs and pipes get today's input (#241).
+    def detect_terminal_features
+      return Vanilla::Renderers::TerminalFeatures::NONE unless $stdout.tty?
+
+      Vanilla::Renderers::TerminalFeatures.detect(input: $stdin, output: $stdout)
+    end
+
     def leave_screen
       @screen.leave
       puts @farewell

@@ -18,6 +18,10 @@ RSpec.describe SessionRecorder do
       expect(described_class.parse_keys('<up><down><left><right>')).to eq(["\e[A", "\e[B", "\e[D", "\e[C"])
     end
 
+    it 'reads a left click by column and row (#241)' do
+      expect(described_class.parse_keys('<click:5,30>')).to eq(["\e[<0;5;30M"])
+    end
+
     it 'reads Page Up and Page Down by name (#240)' do
       expect(described_class.parse_keys('<pgup><pgdn>')).to eq(["\e[5~", "\e[6~"])
     end

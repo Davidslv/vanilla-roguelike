@@ -44,6 +44,16 @@ module Vanilla
         keys.any? { |key| key.match?(/\A[a-z]\z/) }
       end
     end
+
+    # A drawn option line: "| > 1  Attack" in a box, " > a  Apple" on a screen.
+    OPTION_LINE = /\A(?:\| | )[ >] (\S+)  \S/
+    ANSI_CODE = /\e\[\d*m/
+
+    # The option key drawn on a line of the screen, or nil. A mouse click
+    # names a row; this finds the option there (#241).
+    def self.option_key_in(line)
+      line.to_s.gsub(ANSI_CODE, '')[OPTION_LINE, 1]
+    end
   end
 end
 

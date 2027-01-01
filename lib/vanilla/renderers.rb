@@ -18,5 +18,6 @@ module Vanilla
     autoload :Renderer, File.expand_path('renderers/renderer', __dir__)
     autoload :TerminalRenderer, File.expand_path('renderers/terminal_renderer', __dir__)
     autoload :Screen, File.expand_path('renderers/screen', __dir__)
+    autoload :TerminalFeatures, File.expand_path('renderers/terminal_features', __dir__)
   end
 end
