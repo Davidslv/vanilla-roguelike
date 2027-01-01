@@ -30,16 +30,13 @@ module Vanilla
       # @param item [Entity] The item entity to add
       # @return [Boolean] Whether the item was successfully added
       def add(item)
-        return false if full?
-
-        # If the item is stackable, try to stack it with existing items
-        if item.has_component?(:item) && item.get_component(:item).stackable?
-          existing_item = find_stackable_item(item)
-          if existing_item
-            existing_item.get_component(:item).increase_stack
-            return true
-          end
+        # Stacking takes no slot, so try it before the full check (#231)
+        existing_item = find_stackable_item(item)
+        if existing_item
+          existing_item.get_component(:item).increase_stack
+          return true
         end
+        return false if full?
 
         @items << item
         true
@@ -113,19 +110,19 @@ module Vanilla
 
       private
 
-      # Find a stackable item of the same type
+      # Find a stack the item can join: same type and same name, so a Strength
+      # Potion never joins a Healing Potion stack (#231).
       # @param item [Entity] The item to find a stack for
       # @return [Entity, nil] A matching item that can be stacked with, or nil
       def find_stackable_item(item)
         return nil unless item.has_component?(:item)
 
         item_component = item.get_component(:item)
-        item_type = item_component.item_type
+        return nil unless item_component.stackable?
 
         @items.find do |inv_item|
-          inv_item.has_component?(:item) &&
-            inv_item.get_component(:item).item_type == item_type &&
-            inv_item.get_component(:item).stackable?
+          other = inv_item.get_component(:item)
+          other&.stackable? && other.item_type == item_component.item_type && other.name == item_component.name
         end
       end
     end
