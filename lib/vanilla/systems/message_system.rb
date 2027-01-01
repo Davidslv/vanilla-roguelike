@@ -23,6 +23,12 @@ module Vanilla
       FOCUS_DOWN_KEYS = ['j', "\e[B"].freeze
       ENTER_KEYS = ["\r", "\n"].freeze
       ESCAPE_KEY = "\e"
+      # Inventory sections and search (#240)
+      SECTION_LEFT_KEY = "\e[D"
+      SECTION_RIGHT_KEY = "\e[C"
+      SEARCH_KEY = '/'
+      BACKSPACE_KEYS = ["\u007F", "\b"].freeze
+      FRESH_INVENTORY_VIEW = { section: 0, query: '', typing: false }.freeze
 
       # Events that become lines in the message log, in subscription order.
       SUBSCRIBED_EVENTS = [
@@ -41,6 +47,9 @@ module Vanilla
         @last_collision_data = nil
         @last_loot_data = nil
         @menu_stack = UI::MenuStack.new(emit: ->(type, data) { emit_event(type, data) })
+        # The inventory's section and search while it is open. UI state, like
+        # the menu stack: never saved, never read by game systems.
+        @inventory_view = FRESH_INVENTORY_VIEW
         SUBSCRIBED_EVENTS.each { |event_type| @world.subscribe(event_type, self) }
         Vanilla::ServiceRegistry.register(:message_system, self)
       end
@@ -75,19 +84,24 @@ module Vanilla
         menu&.keys&.include?(key) || false
       end
 
-      # i or m on the map (#240): the inventory as a full screen.
-      def open_inventory(focus_item_id = nil)
-        inventory = player_inventory
-        return unless inventory
+      # i or m on the map (#240): the inventory as a full screen, on All with
+      # no search.
+      def open_inventory
+        @inventory_view = FRESH_INVENTORY_VIEW
+        show_inventory
+      end
 
-        inventory_menu = InventoryMenu.inventory_menu(inventory)
-        focus = inventory_menu.options.index { |option| option.target == focus_item_id } || 0
-        @menu_stack.open(inventory_menu.with(focus: focus))
+      # Whether the player is typing an inventory search. Then q is a letter,
+      # not Quit.
+      def typing?
+        menu&.id == :inventory && @inventory_view[:typing]
       end
 
       # A key pressed while a menu on the stack is open: move the focus,
       # choose, or Esc. A menu the player must answer ignores Esc.
       def handle_menu_key(key)
+        return if menu&.id == :inventory && handle_inventory_key(key)
+
         lettered = menu&.lettered?
         option = case key
                  when *focus_keys(FOCUS_UP_KEYS, lettered) then @menu_stack.move_focus(-1)
@@ -321,8 +335,60 @@ module Vanilla
         item = player_inventory&.items&.find { |i| i.id == item_id }
         return unless item
 
-        open_inventory(item_id)
+        show_inventory(focus_item_id: item_id)
         @menu_stack.push(InventoryMenu.actions_menu(item))
+      end
+
+      # The inventory in its current section and search. replace: swap the
+      # open inventory for the new view without reopening it.
+      def show_inventory(focus_item_id: nil, replace: false)
+        inventory = player_inventory
+        return unless inventory
+
+        inventory_menu = InventoryMenu.inventory_menu(inventory, **@inventory_view)
+        focus = inventory_menu.options.index { |option| option.target == focus_item_id } || 0
+        inventory_menu = inventory_menu.with(focus: focus)
+        replace ? @menu_stack.replace_top(inventory_menu) : @menu_stack.open(inventory_menu)
+      end
+
+      # Sections, search and typing in the inventory. Returns true when it used
+      # the key; other keys go to the usual menu handling.
+      def handle_inventory_key(key)
+        return type_search_key(key) if @inventory_view[:typing]
+
+        case key
+        when SECTION_LEFT_KEY then change_inventory_view(section: step_section(-1))
+        when SECTION_RIGHT_KEY then change_inventory_view(section: step_section(1))
+        when SEARCH_KEY then change_inventory_view(typing: true, section: 0) # search covers every item
+        when ESCAPE_KEY
+          return false if @inventory_view[:query].empty?
+
+          change_inventory_view(query: '') # the first Esc clears the search
+        else return false
+        end
+        true
+      end
+
+      # While typing: letters add to the search, Backspace takes one back,
+      # Enter keeps it, Esc clears it.
+      def type_search_key(key)
+        query = @inventory_view[:query]
+        case key
+        when *ENTER_KEYS then change_inventory_view(typing: false)
+        when ESCAPE_KEY then change_inventory_view(typing: false, query: '')
+        when *BACKSPACE_KEYS then change_inventory_view(query: query[0...-1])
+        else change_inventory_view(query: query + key) if key.match?(/\A[[:print:]]\z/)
+        end
+        true
+      end
+
+      def change_inventory_view(**changes)
+        @inventory_view = @inventory_view.merge(changes)
+        show_inventory(replace: true)
+      end
+
+      def step_section(delta)
+        (@inventory_view[:section] + delta) % InventoryMenu::SECTIONS.size
       end
 
       def player_inventory

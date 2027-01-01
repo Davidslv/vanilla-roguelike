@@ -180,10 +180,15 @@ module Vanilla
 
       # "1-2 or up/down + enter   esc leave   q quit", or "you must choose"
       def stack_menu_hint(menu)
+        return menu.hint if menu.hint
+
         parts = []
         parts << "#{key_label(menu.keys)} or up/down + enter" unless menu.options.empty?
+        parts.concat(menu.extra_keys)
         parts << (menu.must_choose? ? 'you must choose' : "esc #{menu.cancel.label}")
-        parts << Vanilla::Keys.hint([Vanilla::Keys::QUIT])
+        # A screen with extra keys (the inventory) leaves out q quit to fit in
+        # 72 columns; q still quits, and the map's hint line says so.
+        parts << Vanilla::Keys.hint([Vanilla::Keys::QUIT]) if menu.extra_keys.empty?
         parts.join(Vanilla::Keys::HINT_GAP)
       end
 

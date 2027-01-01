@@ -4,7 +4,9 @@ Seed 298552098027957014844115317445844451772
 
 Inventory 2/20
 
+< [All] | Weapons | Armour | Potions | Scrolls >
+
 [7m > a  Apple[0m
    b  Mace
 
-a-b or up/down + enter   esc back   q quit
+a-b or up/down + enter   left/right section   / search   esc back
