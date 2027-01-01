@@ -21,13 +21,13 @@ Seed 298552098027957014844115317445844451772
 +---+---+---+---+---+---+---+---+---+---+---+---+---+---+
 
 
-  A goblin appears!
-  You bump into a goblin.
-> ! The goblin hits you for 1 damage!
-> + You slay the goblin!
+  A bat appears!
+  You bump into a bat.
+> ! The bat hits you for 1 damage!
+> + You slay the bat!
 > + You pick up 4 gold. You have 4 gold.
 
-+-- [1mThe goblin dropped an apple and a mace[0m -------------+
++-- [1mThe bat dropped an apple and a mace[0m ----------------+
 | [7m> 1  Pick up                                          [0m|
 |   2  Leave                                            |
 +-------------------------------------------------------+

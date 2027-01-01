@@ -53,6 +53,7 @@ module Vanilla
   require_relative 'vanilla/hunger'
   require_relative 'vanilla/equipment'
   require_relative 'vanilla/progression'
+  require_relative 'vanilla/monsters'
 
   # event system
   require_relative 'vanilla/events'

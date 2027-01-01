@@ -41,19 +41,19 @@ RSpec.describe 'Menus', type: :integration do
 
     before do
       game.start
-      press('jkjkjkllllljkljkjk'.chars) # walk into the orc
+      press('jkjkjkllllljkljkjk'.chars) # walk into the rattlesnake
     end
 
     it 'asks the question in the title, with Attack and Run away' do
-      expect(menu.title).to eq('Fight the orc?')
+      expect(menu.title).to eq('Fight the rattlesnake?')
       expect(menu.options.map { |option| [option.key, option.label] }).to eq([%w[1 Attack], ['2', 'Run away']])
-      expect(screen_text).to include('+-- Fight the orc? ', '> 1  Attack', '  2  Run away')
+      expect(screen_text).to include('+-- Fight the rattlesnake? ', '> 1  Attack', '  2  Run away')
     end
 
     it 'must be answered: Esc and m leave it open, and the hint says so' do
       press([esc, 'm'])
 
-      expect(menu.title).to eq('Fight the orc?')
+      expect(menu.title).to eq('Fight the rattlesnake?')
       expect(game.screen.last).to eq('1-2 or up/down + enter   you must choose   q quit')
     end
 
@@ -81,7 +81,7 @@ RSpec.describe 'Menus', type: :integration do
     it 'records the menu in the event stream' do
       press(['1'])
 
-      expect(game.events(:menu_opened).map { |event| event.data[:title] }).to eq(['Fight the orc?'])
+      expect(game.events(:menu_opened).map { |event| event.data[:title] }).to eq(['Fight the rattlesnake?'])
       expect(game.events(:menu_option_chosen).map { |event| event.data[:action] }).to eq([:attack])
       expect(game.events(:menu_closed).size).to eq(1)
     end
@@ -89,9 +89,9 @@ RSpec.describe 'Menus', type: :integration do
     # #208: Attack on a menu whose monster has gone left selection mode on
     # with no options.
     it 'closes when Attack is chosen and the monster is gone' do
-      orc = game.world.entities.values.find { |entity| entity.name == 'Orc' && entity.has_tag?(:monster) && game.world.get_entity(entity.id) }
-      game.world.remove_entity(orc.id)
-      game.current_level.remove_entity(orc)
+      rattlesnake = game.world.entities.values.find { |entity| entity.name == 'Rattlesnake' && entity.has_tag?(:monster) && game.world.get_entity(entity.id) }
+      game.world.remove_entity(rattlesnake.id)
+      game.current_level.remove_entity(rattlesnake)
 
       press(['1'])
 
@@ -101,18 +101,18 @@ RSpec.describe 'Menus', type: :integration do
   end
 
   describe 'the loot menu' do
-    # The goblin on this seed drops 4 gold, an apple and a mace.
+    # The bat on this seed drops 4 gold, an apple and a mace.
     let(:game) { HeadlessGame.new(seed: 298_552_098_027_957_014_844_115_317_445_844_451_772) }
 
     before do
       game.start
-      press('jjjjjjjlhklllll1'.chars) # walk into the goblin and attack
+      press('jjjjjjjlhklllll1'.chars) # walk into the bat and attack
     end
 
     it 'takes the gold at once and asks about the items in the title' do
       expect(game.player.get_component(:currency).value).to eq(4)
       expect(texts.first).to eq('You pick up 4 gold. You have 4 gold.')
-      expect(menu.title).to eq('The goblin dropped an apple and a mace')
+      expect(menu.title).to eq('The bat dropped an apple and a mace')
     end
 
     it 'picks the items up' do

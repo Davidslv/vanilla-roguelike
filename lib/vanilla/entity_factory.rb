@@ -46,12 +46,16 @@ module Vanilla
     end
 
     # @param xp_value [Integer] XP the killer earns (see MonsterSystem.xp_value)
-    def self.create_monster(type, row, column, health, damage, xp_value: 1)
+    # @param glyph [String] how the monster is drawn (Vanilla::Monsters)
+    # @param trait [Symbol, nil] its trait, such as :erratic (#187)
+    def self.create_monster(type, row, column, health, damage, xp_value: 1, glyph: Vanilla::Support::TileType::MONSTER,
+                            trait: nil)
       monster = Vanilla::Entities::Entity.new
-      monster.name = type.capitalize
+      monster.name = type.sub(/\A./, &:upcase)
       monster.add_tag(:monster)
       monster.add_component(Vanilla::Components::PositionComponent.new(row: row, column: column))
-      monster.add_component(Vanilla::Components::RenderComponent.new(character: Vanilla::Support::TileType::MONSTER, color: :white))
+      monster.add_component(Vanilla::Components::RenderComponent.new(character: glyph, color: :white))
+      monster.add_component(Vanilla::Components::TraitComponent.new(name: trait)) if trait
       monster.add_component(Vanilla::Components::HealthComponent.new(max_health: health))
       monster.add_component(Vanilla::Components::CombatComponent.new(attack_power: damage, defense: 1, accuracy: 0.7))
       monster.add_component(Vanilla::Components::FactionComponent.new(faction_id: Vanilla::Factions::MONSTER, hostile_to: [Vanilla::Factions::HERO]))

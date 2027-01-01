@@ -24,7 +24,7 @@ Seed 192443229114273934045147824572330136675
 
 
 
-
-  An orc appears! (x2)
+  A bat appears!
+  A rattlesnake appears!
 
 hjkl move   . rest   i items   p messages   ? help   q quit

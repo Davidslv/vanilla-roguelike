@@ -22,7 +22,7 @@ RSpec.describe Vanilla::Messages::StatusSummary do
   it 'gives each monster in view with its direction' do
     'jkjkjklllllj'.each_char { |key| game.press(key) }
 
-    expect(described_class.text(game.world)).to include('1 monster in view: orc, 1 north, 3 east.')
+    expect(described_class.text(game.world)).to include('1 monster in view: rattlesnake, 1 north, 3 east.')
   end
 
   it 'logs the summary when t is pressed on the map' do

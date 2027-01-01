@@ -34,7 +34,7 @@ RSpec.describe 'Screen reader mode', type: :integration do # rubocop:disable RSp
   it 'labels each message' do
     press('j', 'k')
 
-    expect(lines).to include('turn 1: An orc appears!')
+    expect(lines).to include('turn 1: A rattlesnake appears!')
   end
 
   it 'prints no map, no boxes and no escape codes' do
@@ -54,8 +54,8 @@ RSpec.describe 'Screen reader mode', type: :integration do # rubocop:disable RSp
   it 'reads a menu as a numbered list, with positions and a prompt' do
     walk_to_orc
 
-    expect(lines.last(5)).to eq(['combat: You bump into an orc.',
-                                 'menu: Fight the orc? 2 options.',
+    expect(lines.last(5)).to eq(['combat: You bump into a rattlesnake.',
+                                 'menu: Fight the rattlesnake? 2 options.',
                                  '1 Attack, 1 of 2',
                                  '2 Run away, 2 of 2',
                                  'Choose 1 or 2. You must choose.'])
@@ -73,7 +73,7 @@ RSpec.describe 'Screen reader mode', type: :integration do # rubocop:disable RSp
     press('1')
 
     expect(lines).to include('status: HP 99 of 100 (was 100), gold 10 (was 0).')
-    expect(lines).to include('combat: + You slay the orc!')
+    expect(lines).to include('combat: + You slay the rattlesnake!')
   end
 
   it 'leaves the cursor at the start of the newest line' do
@@ -97,7 +97,7 @@ RSpec.describe 'Screen reader mode', type: :integration do # rubocop:disable RSp
     it 'says HP, gold, depth, hunger, what is in view and the stairs' do
       press(*'jkjkjkllllljk'.chars, 't')
 
-      expect(lines.last).to eq('status: HP 100 of 100. Gold 0. Depth 1. Not hungry. 1 monster in view: orc, 2 east. ' \
+      expect(lines.last).to eq('status: HP 100 of 100. Gold 0. Depth 1. Not hungry. 1 monster in view: rattlesnake, 2 east. ' \
                                'Stairs not found yet.')
     end
   end

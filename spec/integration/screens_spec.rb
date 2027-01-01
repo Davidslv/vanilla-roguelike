@@ -63,7 +63,7 @@ RSpec.describe 'Screens', type: :integration do
   end
 
   # #239: gold already in the purse, the items named in the title, Esc leaves.
-  context 'with a goblin that drops items' do
+  context 'with a bat that drops items' do
     let(:seed) { 298_552_098_027_957_014_844_115_317_445_844_451_772 }
 
     it 'draws the loot menu' do

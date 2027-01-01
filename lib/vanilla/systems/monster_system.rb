@@ -10,16 +10,13 @@ module Vanilla
         4 => 8
       }.freeze
 
-      # XP a kill is worth at dungeon level 1, by type (#181). Each dungeon
-      # level deeper adds XP_PER_LEVEL, as monsters there are tougher.
-      BASE_XP = {
-        'goblin' => 2,
-        'orc' => 3,
-        'troll' => 5,
-        'ogre' => 8
-      }.freeze
+      # A kill is worth the monster's base XP (Vanilla::Monsters), plus
+      # XP_PER_LEVEL for each dungeon level below the first (#181).
       DEFAULT_BASE_XP = 1
       XP_PER_LEVEL = 1
+      BASE_HEALTH = 10
+      HEALTH_PER_LEVEL = 2
+      BASE_DAMAGE = 1
 
       attr_reader :monsters
 
@@ -27,7 +24,7 @@ module Vanilla
       # @param level [Integer] the dungeon level
       # @return [Integer] XP a kill of this monster is worth
       def self.xp_value(monster_type, level)
-        BASE_XP.fetch(monster_type, DEFAULT_BASE_XP) + (XP_PER_LEVEL * (level - 1))
+        (Vanilla::Monsters.find(monster_type)&.base_xp || DEFAULT_BASE_XP) + (XP_PER_LEVEL * (level - 1))
       end
 
       def initialize(world, player:, logger: nil)
@@ -102,31 +99,14 @@ module Vanilla
         cell = find_spawn_location(grid)
         return nil unless cell
 
-        health = 10 + (level * 2)
-        damage = 1 + (level / 2)
-
-        monster_types = {
-          'goblin' => 0.4,
-          'orc' => 0.3,
-          'troll' => 0.2,
-          'ogre' => 0.1
-        }
-        monster_type = select_weighted_monster_type(monster_types)
-
-        case monster_type
-        when 'orc'
-          health += 5
-          damage += 1
-        when 'troll'
-          health += 10
-          damage += 2
-        when 'ogre'
-          health += 15
-          damage += 3
-        end
+        kind = choose_kind(level)
+        health = BASE_HEALTH + (level * HEALTH_PER_LEVEL) + kind.extra_health
+        damage = BASE_DAMAGE + (level / 2) + kind.extra_damage
+        monster_type = kind.name
 
         monster = Vanilla::EntityFactory.create_monster(monster_type, cell.row, cell.column, health, damage,
-                                                        xp_value: self.class.xp_value(monster_type, level))
+                                                        xp_value: self.class.xp_value(monster_type, level),
+                                                        glyph: kind.glyph, trait: kind.trait)
         @monsters << monster
         @world.add_entity(monster) # Add to World entities, Level sync happens later
         @logger.info("Spawned #{monster_type} at [#{cell.row}, #{cell.column}] with #{health} HP and #{damage} damage")
@@ -166,20 +146,20 @@ module Vanilla
         walkable_cells.empty? ? nil : walkable_cells.sample
       end
 
-      # Select a monster type based on weighted probabilities
-      # @param types [Hash] Monster types with probabilities
-      # @return [String] The selected monster type
-      def select_weighted_monster_type(types)
-        total = types.values.sum
+      # A monster for this floor, weighted among those allowed there
+      # @param level [Integer] the dungeon level
+      # @return [Vanilla::Monsters::Kind]
+      def choose_kind(level)
+        kinds = Vanilla::Monsters.at_depth(level)
         # rand * total, not rand(total): Kernel#rand truncates a Float max to
         # an Integer (rand(1.0) is always 0), which would collapse the roll.
-        roll = rand * total
+        roll = rand * kinds.sum(&:weight)
         running_total = 0
-        types.each do |type, probability|
-          running_total += probability
-          return type if roll <= running_total
+        kinds.each do |kind|
+          running_total += kind.weight
+          return kind if roll < running_total
         end
-        types.keys.first # Fallback
+        kinds.last
       end
     end
   end
