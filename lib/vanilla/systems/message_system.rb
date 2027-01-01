@@ -501,7 +501,9 @@ module Vanilla
           process_message_queue # Process immediately so message appears during combat
         elsif target&.has_tag?(:player)
           # Player was attacked
-          add_message("combat.enemy_hit", metadata: { enemy: Words.noun(attacker&.name), damage: damage }, importance: :high, category: :combat)
+          # The attacker may already be gone from the world (#249)
+          attacker_name = attacker&.name || data[:source_name]
+          add_message("combat.enemy_hit", metadata: { enemy: Words.noun(attacker_name), damage: damage }, importance: :high, category: :combat)
           process_message_queue # Process immediately so message appears during combat
         end
       end

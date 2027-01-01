@@ -44,6 +44,16 @@ RSpec.describe 'Message wording', type: :integration do # rubocop:disable RSpec/
     expect(texts.grep(/slay|no more/)).to eq(['You slay the orc!'])
   end
 
+  # #249: the orc hits back and dies in the same fight, so it is gone from
+  # the world by the time the message is written.
+  it 'names the monster that hits the player' do
+    walk_to_orc
+    game.press('1')
+
+    expect(texts).to include('The orc hits you for 1 damage!')
+    expect(texts.grep(/monster/)).to be_empty
+  end
+
   it 'says what the monster dropped' do
     walk_to_orc
     game.press('1')
